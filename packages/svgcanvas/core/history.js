@@ -361,9 +361,19 @@ export class ChangeElementCommand extends Command {
         this.newValues[attr] = (elem) ? elem.textContent : ''
       } else if (attr === '#href') {
         this.newValues[attr] = getHref(elem)
+      } else if (attr === 'inkscape:label') {
+        this.newValues[attr] = elem.getAttributeNS(NS.INKSCAPE, 'label')
       } else {
         this.newValues[attr] = elem.getAttribute(attr)
       }
+    }
+  }
+
+  #setInkscapeLabel (value) {
+    if (value === null || value === undefined) {
+      this.elem.removeAttributeNS(NS.INKSCAPE, 'label')
+    } else {
+      this.elem.setAttributeNS(NS.INKSCAPE, 'inkscape:label', value)
     }
   }
 
@@ -387,6 +397,8 @@ export class ChangeElementCommand extends Command {
           } else {
             setHref(this.elem, String(value))
           }
+        } else if (attr === 'inkscape:label') {
+          this.#setInkscapeLabel(value)
         } else if (isNullishOrEmpty) {
           this.elem.setAttribute(attr, '')
           this.elem.removeAttribute(attr)
@@ -424,6 +436,8 @@ export class ChangeElementCommand extends Command {
           } else {
             setHref(this.elem, String(value))
           }
+        } else if (attr === 'inkscape:label') {
+          this.#setInkscapeLabel(value)
         } else if (isNullishOrEmpty) {
           this.elem.removeAttribute(attr)
         } else {

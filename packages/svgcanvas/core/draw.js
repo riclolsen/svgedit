@@ -9,7 +9,7 @@ import Layer from './layer.js'
 import HistoryRecordingService from './historyrecording.js'
 
 import { NS } from './namespaces.js'
-import { toXml, getElement } from './utilities.js'
+import { getElement } from './utilities.js'
 import { copyElem as utilCopyElem } from './copy-elem.js'
 import { getParentsUntil } from '../common/util.js'
 import { warn } from '../common/logger.js'
@@ -938,7 +938,7 @@ export const deleteCurrentLayer = () => {
  * @returns {boolean} true if the current layer was switched, otherwise false
  */
 export const setCurrentLayer = name => {
-  const result = svgCanvas.getCurrentDrawing().setCurrentLayer(toXml(name))
+  const result = svgCanvas.getCurrentDrawing().setCurrentLayer(name)
   if (result) {
     svgCanvas.clearSelection()
   }
@@ -958,10 +958,10 @@ export const renameCurrentLayer = newName => {
   const drawing = svgCanvas.getCurrentDrawing()
   const layer = drawing.getCurrentLayer()
   if (layer) {
-    const result = drawing.setCurrentLayerName(
-      newName,
-      historyRecordingService()
-    )
+    const hrService = historyRecordingService()
+    hrService.startBatchCommand('Rename Layer')
+    const result = drawing.setCurrentLayerName(newName, hrService)
+    hrService.endBatchCommand()
     if (result) {
       svgCanvas.call('changed', [layer])
       return true

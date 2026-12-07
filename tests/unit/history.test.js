@@ -403,6 +403,18 @@ describe('history', function () {
     assert.equal(div2.nextElementSibling, div3)
   })
 
+  it('restores a newly added Inkscape label in its namespace', function () {
+    const layer = document.createElementNS(NS.SVG, 'g')
+    layer.setAttributeNS(NS.INKSCAPE, 'inkscape:label', 'A & B')
+    const rename = new history.ChangeElementCommand(layer, { 'inkscape:label': null })
+
+    rename.unapply()
+    assert.equal(layer.hasAttributeNS(NS.INKSCAPE, 'label'), false)
+
+    rename.apply()
+    assert.equal(layer.getAttributeNS(NS.INKSCAPE, 'label'), 'A & B')
+  })
+
   it('Test ChangeElementCommand', function () {
     div1.setAttribute('title', 'new title')
     let change = new history.ChangeElementCommand(div1,
