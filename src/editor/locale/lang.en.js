@@ -199,6 +199,9 @@ export default {
     remember_this_choice_title: 'If you choose to opt out of storage while remembering this choice, the URL will change so as to avoid asking again.'
   },
   layers: {
+    lock: 'Lock layer',
+    unlock: 'Unlock layer',
+    inherited_lock: 'Locked by parent layer',
     layer: 'Layer',
     layers: 'Layers',
     del: 'Delete Layer',

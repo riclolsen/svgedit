@@ -1337,6 +1337,7 @@ class SvgCanvas {
     this.renameCurrentLayer = draw.renameCurrentLayer
     this.setCurrentLayerPosition = draw.setCurrentLayerPosition
     this.indexCurrentLayer = draw.indexCurrentLayer
+    this.toggleLayerLock = draw.toggleLayerLock
     this.setLayerVisibility = draw.setLayerVisibility
     this.moveSelectedToLayer = draw.moveSelectedToLayer
     this.mergeLayer = draw.mergeLayer

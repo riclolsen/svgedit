@@ -71,11 +71,11 @@ export const getUndoManager = () => {
           svgCanvas.setUseData(svgCanvas.getSvgContent())
         } else if (cmdType === 'MoveElementCommand') {
           const parent = isApply ? cmd.newParent : cmd.oldParent
-          if (parent === svgCanvas.getSvgContent()) {
+          if (parent === svgCanvas.getSvgContent() || draw.Layer.isLayer(cmd.elem)) {
             draw.identifyLayers()
           }
         } else if (cmdType === 'InsertElementCommand' || cmdType === 'RemoveElementCommand') {
-          if (cmd.parent === svgCanvas.getSvgContent()) {
+          if (cmd.parent === svgCanvas.getSvgContent() || draw.Layer.isLayer(cmd.elem)) {
             draw.identifyLayers()
           }
           if (cmdType === 'InsertElementCommand') {
@@ -90,9 +90,8 @@ export const getUndoManager = () => {
           }
         } else if (cmdType === 'ChangeElementCommand') {
           // if we are changing layer names, re-identify all layers
-          if (cmd.elem.tagName === 'title' &&
-            cmd.elem.parentNode.parentNode === svgCanvas.getSvgContent()
-          ) {
+          if ((cmd.elem.tagName === 'title' && draw.Layer.isLayer(cmd.elem.parentNode)) ||
+            (draw.Layer.isLayer(cmd.elem) && ('inkscape:label' in cmd.oldValues || 'sodipodi:insensitive' in cmd.oldValues))) {
             draw.identifyLayers()
           }
           const values = isApply ? cmd.newValues : cmd.oldValues

@@ -547,6 +547,7 @@ const pasteAcrossDocuments = async (clipboard, type, x, y) => {
  * @returns {Promise<void>}
  */
 export const pasteElementsMethod = async (type, x, y) => {
+  if (svgCanvas.getCurrentDrawing?.()?.isLayerLocked?.()) return
   const rawClipboard = sessionStorage.getItem(svgCanvas.getClipboardID())
   let parsed
   try {

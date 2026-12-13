@@ -397,6 +397,9 @@ export class ChangeElementCommand extends Command {
           } else {
             setHref(this.elem, String(value))
           }
+        } else if (attr === 'sodipodi:insensitive') {
+          if (isNullishOrEmpty) this.elem.removeAttributeNS(NS.SODIPODI, 'insensitive')
+          else this.elem.setAttributeNS(NS.SODIPODI, attr, value)
         } else if (attr === 'inkscape:label') {
           this.#setInkscapeLabel(value)
         } else if (isNullishOrEmpty) {
@@ -436,6 +439,9 @@ export class ChangeElementCommand extends Command {
           } else {
             setHref(this.elem, String(value))
           }
+        } else if (attr === 'sodipodi:insensitive') {
+          if (isNullishOrEmpty) this.elem.removeAttributeNS(NS.SODIPODI, 'insensitive')
+          else this.elem.setAttributeNS(NS.SODIPODI, attr, value)
         } else if (attr === 'inkscape:label') {
           this.#setInkscapeLabel(value)
         } else if (isNullishOrEmpty) {

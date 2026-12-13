@@ -101,4 +101,44 @@ test.describe('Layers panel', () => {
       window.svgEditor.svgCanvas.getCurrentDrawing().getCurrentLayerName()
     )).toBe(renamedName)
   })
+
+  test('keeps nested Inkscape layers, locks and current layer through save and reopen', async ({ page }) => {
+    await setSvgSource(page, `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150"
+      xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+      xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd">
+      <sodipodi:namedview inkscape:current-layer="child"/>
+      <rect id="background" width="200" height="150"/>
+      <g inkscape:groupmode="layer" inkscape:label="Parent" id="parent" opacity="0.7">
+        <g inkscape:groupmode="layer" inkscape:label="Process" id="child">
+          <rect id="pump" width="30" height="20"><title>Pump</title></rect>
+        </g>
+      </g>
+      <g inkscape:groupmode="layer" inkscape:label="Process" id="front" sodipodi:insensitive="true"><title>Old</title></g>
+    </svg>`)
+    const active = () => page.evaluate(() => window.svgEditor.svgCanvas.getCurrentDrawing().getCurrentLayer().id)
+    await expect.poll(layerNames.bind(null, page)).toEqual(['Process (2)', 'Parent', 'Process', 'Layer 1'])
+    await expect.poll(active).toBe('child')
+    await page.getByRole('button', { name: 'Lock layer Parent', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Locked by parent layer Process' })).toBeDisabled()
+    await expect.poll(() => page.evaluate(() => {
+      const canvas = window.svgEditor.svgCanvas
+      canvas.selectAllInCurrentLayer()
+      return canvas.getSelectedElements().filter(Boolean).length
+    })).toBe(0)
+    await page.locator('#tool_undo').click()
+    await expect.poll(() => page.evaluate(() => window.svgEditor.svgCanvas.getCurrentDrawing().isLayerLocked())).toBe(false)
+    await page.getByText('Process (2)', { exact: true }).first().click()
+    await expect.poll(active).toBe('front')
+    await page.locator('#layerlist td.layername').filter({ hasText: /^Parent$/ }).click()
+    await expect.poll(active).toBe('parent')
+    const source = await page.evaluate(() => window.svgEditor.svgCanvas.getSvgString())
+    expect(source).toContain('sodipodi:namedview')
+    expect(source).toContain('inkscape:current-layer="parent"')
+    await setSvgSource(page, source)
+    await expect.poll(active).toBe('parent')
+    await expect(page.locator('#svgcontent #parent')).toHaveAttribute('opacity', '0.7')
+    await expect(page.locator('#svgcontent #parent > #child #pump title')).toHaveText('Pump')
+    await expect(page.locator('#svgcontent #front')).toHaveAttribute('sodipodi:insensitive', 'true')
+    await expect(page.locator('#svgcontent #front')).toHaveAttribute('inkscape:label', 'Process')
+  })
 })

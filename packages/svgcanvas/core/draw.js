@@ -43,28 +43,10 @@ const historyRecordingService = (hrService) => {
  * @returns {string} The layer name or empty string.
  */
 const findLayerNameInGroup = (group) => {
-  const sel = group.querySelector('title')
-  if (sel) {
-    return sel.textContent
-  }
-  return (
-    group.getAttributeNS(NS.INKSCAPE, 'label') ||
-    group.getAttributeNS(NS.INKSCAPE, 'groupmode') ||
-    ''
-  )
-}
-
-/**
- * Checks if the given element's classList contains 'layer'.
- *
- * @param {Element} element - The given element
- * @returns {boolean} True if the classList contains 'layer', false otherwise
- */
-const isLayerElement = (element) => {
-  return (
-    element.classList.contains('layer') ||
-    element.getAttributeNS(NS.INKSCAPE, 'groupmode') === 'layer'
-  )
+  const title = Array.from(group.children).find(child => child.localName === 'title')
+  const label = group.getAttributeNS(NS.INKSCAPE, 'label')
+  return (group.getAttributeNS(NS.INKSCAPE, 'groupmode') === 'layer' && label) ||
+    title?.textContent || label || group.id
 }
 
 /**
@@ -144,7 +126,7 @@ export class Drawing {
      *
      * @type {PlainObject<string, Layer>}
      */
-    this.layer_map = {}
+    this.layer_map = Object.create(null)
 
     /**
      * The current layer being used.
@@ -355,15 +337,10 @@ export class Drawing {
    * @returns {string|null} The new name if changed; otherwise, null.
    */
   setCurrentLayerName (name, hrService) {
-    let finalName = null
-    if (this.current_layer) {
-      const oldName = this.current_layer.getName()
-      finalName = this.current_layer.setName(name, hrService)
-      if (finalName) {
-        delete this.layer_map[oldName]
-        this.layer_map[finalName] = this.current_layer
-      }
-    }
+    if (!this.current_layer || !name || this.hasLayer(name) || this.isLayerLocked()) return null
+    const finalName = this.current_layer.setName(name, hrService)
+    // A rename can free the unsuffixed name of another imported layer.
+    if (finalName) this.identifyLayers()
     return finalName
   }
 
@@ -383,23 +360,14 @@ export class Drawing {
       return null
     }
 
-    // if our new position is below us, we need to insert before the node after newpos
-    const currentGroup = this.current_layer.getGroup()
+    const currentGroup = this.getCurrentLayer()
     const oldNextSibling = currentGroup.nextSibling
-
-    let refGroup = null
-    if (newpos > oldpos) {
-      if (newpos < layerCount - 1) {
-        refGroup = this.all_layers[newpos + 1].getGroup()
-      }
-      // if our new position is above us, we need to insert before the node at newpos
-    } else {
-      refGroup = this.all_layers[newpos].getGroup()
-    }
-    this.svgElem_.insertBefore(currentGroup, refGroup) // Ok to replace with `refGroup.before(currentGroup);`?
-
-    this.identifyLayers()
-    this.setCurrentLayer(this.getLayerName(newpos))
+    const siblings = Array.from(currentGroup.parentElement.children).filter(Layer.isLayer)
+    const target = siblings[siblings.indexOf(currentGroup) + newpos - oldpos]
+    if (!target || Layer.isLocked(currentGroup)) return null
+    if (newpos > oldpos) target.after(currentGroup)
+    else target.before(currentGroup)
+    this.identifyLayers(currentGroup)
 
     return {
       currentGroup,
@@ -414,14 +382,14 @@ export class Drawing {
   mergeLayer (hrService) {
     const currentGroup = this.current_layer.getGroup()
     const prevGroup = currentGroup.previousElementSibling
-    if (!prevGroup) {
+    if (!Layer.isLayer(prevGroup) || Layer.isLocked(currentGroup) || Layer.isLocked(prevGroup)) {
       return
     }
 
     hrService.startBatchCommand('Merge Layer')
 
     const layerNextSibling = currentGroup.nextSibling
-    hrService.removeElement(currentGroup, layerNextSibling, this.svgElem_)
+    hrService.removeElement(currentGroup, layerNextSibling, currentGroup.parentNode)
 
     while (currentGroup.firstChild) {
       const child = currentGroup.firstChild
@@ -437,14 +405,7 @@ export class Drawing {
 
     // Remove current layer's group
     this.current_layer.removeGroup()
-    // Remove the current layer and set the previous layer as the new current layer
-    const index = this.indexCurrentLayer()
-    if (index > 0) {
-      const name = this.current_layer.getName()
-      this.current_layer = this.all_layers[index - 1]
-      this.all_layers.splice(index, 1)
-      delete this.layer_map[name]
-    }
+    this.identifyLayers(prevGroup)
 
     hrService.endBatchCommand()
   }
@@ -454,12 +415,15 @@ export class Drawing {
    * @returns {void}
    */
   mergeAllLayers (hrService) {
-    // Set the current layer to the last layer.
-    this.current_layer = this.all_layers[this.all_layers.length - 1]
-
+    // Merge adjacent siblings only. Never cross a parent or a locked layer.
     hrService.startBatchCommand('Merge all Layers')
-    while (this.all_layers.length > 1) {
-      this.mergeLayer(hrService)
+    for (const layer of this.all_layers.slice().reverse()) {
+      const group = layer.getGroup()
+      if (Layer.isLayer(group.previousElementSibling) && !Layer.isLocked(group) &&
+        !Layer.isLocked(group.previousElementSibling)) {
+        this.current_layer = this.all_layers.find(item => item.getGroup() === group)
+        this.mergeLayer(hrService)
+      }
     }
     hrService.endBatchCommand()
   }
@@ -479,6 +443,7 @@ export class Drawing {
       }
       this.current_layer = layer
       this.current_layer.activate()
+      this.syncCurrentLayer()
       return true
     }
     return false
@@ -502,7 +467,8 @@ export class Drawing {
    * @returns {SVGGElement} The SVGGElement of the layer removed or null.
    */
   deleteCurrentLayer () {
-    if (this.current_layer && this.getNumLayers() > 1) {
+    if (this.current_layer && !Layer.isLocked(this.getCurrentLayer()) &&
+      this.all_layers.some(layer => !this.getCurrentLayer().contains(layer.getGroup()))) {
       const oldLayerGroup = this.current_layer.removeGroup()
       this.identifyLayers()
       return oldLayerGroup
@@ -510,59 +476,102 @@ export class Drawing {
     return null
   }
 
-  /**
-   * Updates layer system and sets the current layer to the
-   * top-most layer (last `<g>` child of this drawing).
-   * @returns {void}
-   */
-  identifyLayers () {
+  isLayerLocked (name = this.getCurrentLayerName()) {
+    return Layer.isLocked(this.getLayerByName(name))
+  }
+
+  isLayerLockInherited (name) {
+    return Layer.isLocked(this.getLayerByName(name)?.parentElement)
+  }
+
+  getNamedView () {
+    return Array.from(this.svgElem_.children).find(child => child.localName === 'namedview' &&
+      (child.namespaceURI === NS.SODIPODI || child.namespaceURI === NS.SVG))
+  }
+
+  syncCurrentLayer (saving = false) {
+    let view = this.getNamedView()
+    const group = this.getCurrentLayer()
+    if (saving && view?.namespaceURI === NS.SVG) {
+      // Older SVGEdit exports lost the sodipodi prefix.
+      const restored = this.svgElem_.ownerDocument.createElementNS(NS.SODIPODI, 'sodipodi:namedview')
+      for (const attr of view.attributes) restored.setAttributeNS(attr.namespaceURI, attr.name, attr.value)
+      restored.append(...view.childNodes)
+      view.replaceWith(restored)
+      view = restored
+    }
+    if (saving && !view && group?.hasAttributeNS(NS.INKSCAPE, 'groupmode')) {
+      view = this.svgElem_.ownerDocument.createElementNS(NS.SODIPODI, 'sodipodi:namedview')
+      this.svgElem_.prepend(view)
+    }
+    if (view && group) {
+      if (!group.id) group.id = this.getNextId()
+      view.setAttributeNS(NS.INKSCAPE, 'inkscape:current-layer', group.id)
+    }
+  }
+
+  /** Rebuild the flat layer index without flattening the SVG hierarchy. */
+  identifyLayers (preferred = this.getCurrentLayer()) {
     this.all_layers = []
-    this.layer_map = {}
-    const numchildren = this.svgElem_.childNodes.length
-    // loop through all children of SVG element
-    const orphans = []
-    const layernames = []
-    let layer = null
-    let childgroups = false
-    for (let i = 0; i < numchildren; ++i) {
-      const child = this.svgElem_.childNodes.item(i)
-      // for each g, find its layer name
-      if (child?.nodeType === 1) {
-        if (child.tagName === 'g') {
-          childgroups = true
-          if (isLayerElement(child)) {
-            const name = findLayerNameInGroup(child)
-            layernames.push(name)
-            layer = new Layer(name, child)
-            if (!child.querySelector('title')) {
-              const title = child.ownerDocument.createElementNS(NS.SVG, 'title')
-              title.textContent = name
-              child.prepend(title)
-            }
-            this.all_layers.push(layer)
-            this.layer_map[name] = layer
-          } else {
-            // if group did not have a name, it is an orphan
-            orphans.push(child)
-          }
-        } else if (visElems.includes(child.nodeName)) {
-          // Child is "visible" (i.e. not a <title> or <defs> element), so it is an orphan
-          orphans.push(child)
-        }
-      }
+    this.layer_map = Object.create(null)
+    const root = this.svgElem_
+    const saved = this.getNamedView()?.getAttributeNS(NS.INKSCAPE, 'current-layer')
+    const names = new Set(Array.from(root.querySelectorAll('g')).filter(Layer.isLayer).map(findLayerNameInGroup))
+    const newName = () => {
+      const name = getNewLayerName([...names])
+      names.add(name)
+      return name
     }
 
-    // If orphans or no layers found, create a new layer and add all the orphans to it
-    if (orphans.length > 0 || !childgroups) {
-      const name = getNewLayerName(layernames)
-      layer = new Layer(name, null, this.svgElem_)
-      layer.appendChildren(orphans)
-      this.all_layers.push(layer)
-      this.layer_map[name] = layer
-    } else {
-      layer.activate()
+    // Keep each run of loose graphics at its original paint position.
+    let wrapper
+    for (const child of Array.from(root.children)) {
+      if (Layer.isLayer(child)) {
+        wrapper = null
+      } else if (visElems.includes(child.localName)) {
+        if (!wrapper) {
+          wrapper = new Layer(newName(), null, root).getGroup()
+          child.before(wrapper)
+        }
+        wrapper.append(child)
+      }
     }
-    this.current_layer = layer
+    if (!Array.from(root.children).some(Layer.isLayer)) {
+      this.current_layer = null
+      this.createLayer(newName())
+      return
+    }
+
+    // Children precede their parent so the reversed panel lists the parent first.
+    const register = (group, depth) => {
+      const base = findLayerNameInGroup(group) || newName()
+      let name = base
+      let suffix = 2
+      while (this.hasLayer(name) || (name !== base && names.has(name))) {
+        name = base + ' (' + suffix++ + ')'
+      }
+      const layer = new Layer(name, group)
+      layer.depth = depth
+      if (!layer.getTitleElement()) {
+        const title = root.ownerDocument.createElementNS(NS.SVG, 'title')
+        title.textContent = base
+        group.prepend(title)
+      }
+      this.layer_map[name] = layer
+      for (const child of group.children) {
+        if (Layer.isLayer(child)) register(child, depth + 1)
+      }
+      this.all_layers.push(layer)
+    }
+    for (const child of root.children) {
+      if (Layer.isLayer(child)) register(child, 0)
+    }
+    const active = this.all_layers.find(layer => layer.getGroup() === preferred) ||
+      (saved && this.all_layers.find(layer => layer.getGroup().id === saved)) ||
+      this.all_layers.findLast(layer => !Layer.isLocked(layer.getGroup())) ||
+      this.all_layers.at(-1)
+    this.current_layer = null
+    this.setCurrentLayer(active.getName())
   }
 
   /**
@@ -587,7 +596,7 @@ export class Drawing {
       name = getNewLayerName(Object.keys(this.layer_map))
     }
 
-    // Crate new layer and add to DOM as last layer
+    // Create new layer and add to DOM as last layer
     const layer = new Layer(name, null, this.svgElem_)
     // Like to assume hrService exists, but this is backwards compatible with old version of createLayer.
     if (hrService) {
@@ -599,6 +608,7 @@ export class Drawing {
     this.all_layers.push(layer)
     this.layer_map[name] = layer
     this.current_layer = layer
+    this.syncCurrentLayer()
     return layer.getGroup()
   }
 
@@ -610,7 +620,7 @@ export class Drawing {
    *     also the current layer of this drawing.
    */
   cloneLayer (name, hrService) {
-    if (!this.current_layer) {
+    if (!this.current_layer || Layer.isLocked(this.getCurrentLayer())) {
       return null
     }
     this.current_layer.deactivate()
@@ -648,15 +658,7 @@ export class Drawing {
       hrService.endBatchCommand()
     }
 
-    // Update layer containers and current_layer.
-    const index = this.indexCurrentLayer()
-    if (index >= 0) {
-      this.all_layers.splice(index + 1, 0, layer)
-    } else {
-      this.all_layers.push(layer)
-    }
-    this.layer_map[name] = layer
-    this.current_layer = layer
+    this.identifyLayers(group)
     return group
   }
 
@@ -938,6 +940,7 @@ export const deleteCurrentLayer = () => {
  * @returns {boolean} true if the current layer was switched, otherwise false
  */
 export const setCurrentLayer = name => {
+  if (svgCanvas.getCurrentGroup?.()) leaveContext()
   const result = svgCanvas.getCurrentDrawing().setCurrentLayer(name)
   if (result) {
     svgCanvas.clearSelection()
@@ -988,12 +991,28 @@ export const setCurrentLayerPosition = newPos => {
       new MoveElementCommand(
         result.currentGroup,
         result.oldNextSibling,
-        svgCanvas.getSvgContent()
+        result.currentGroup.parentNode
       )
     )
     return true
   }
   return false
+}
+
+export const toggleLayerLock = name => {
+  const drawing = svgCanvas.getCurrentDrawing()
+  const group = drawing.getLayerByName(name)
+  if (!group || Layer.isLocked(group.parentElement)) return
+  leaveContext()
+  svgCanvas.clearSelection()
+  const previous = group.getAttributeNS(NS.SODIPODI, 'insensitive')
+  if (previous === 'true') group.removeAttributeNS(NS.SODIPODI, 'insensitive')
+  else group.setAttributeNS(NS.SODIPODI, 'sodipodi:insensitive', 'true')
+  svgCanvas.addCommandToHistory(new svgCanvas.history.ChangeElementCommand(
+    group, { 'sodipodi:insensitive': previous }, 'Layer Lock'
+  ))
+  drawing.current_layer.activate()
+  svgCanvas.call('changed', [group])
 }
 
 /**
@@ -1041,7 +1060,7 @@ export const moveSelectedToLayer = layerName => {
   // find the layer
   const drawing = svgCanvas.getCurrentDrawing()
   const layer = drawing.getLayerByName(layerName)
-  if (!layer) {
+  if (!layer || Layer.isLocked(layer)) {
     return false
   }
 
@@ -1117,7 +1136,8 @@ export const leaveContext = () => {
       } else {
         elem.setAttribute('opacity', orig)
       }
-      elem.setAttribute('style', 'pointer-events: inherit')
+      elem.style.pointerEvents = dataStorage.get(elem, 'orig_pointer') || 'inherit'
+      dataStorage.remove(elem, 'orig_pointer')
       dataStorage.remove(elem, 'orig_opac')
     }
     disabledElems = []
@@ -1187,7 +1207,8 @@ export const setContext = elem => {
     const parsedOpacity = Number.parseFloat(origOpacity)
     const opac = Number.isFinite(parsedOpacity) ? parsedOpacity : 1
     curthis.setAttribute('opacity', opac * 0.33)
-    curthis.setAttribute('style', 'pointer-events: none')
+    dataStorage.put(curthis, 'orig_pointer', curthis.style.pointerEvents)
+    curthis.style.pointerEvents = 'none'
     disabledElems.push(curthis)
   })
   svgCanvas.clearSelection()

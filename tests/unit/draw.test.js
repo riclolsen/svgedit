@@ -831,3 +831,81 @@ describe('draw.Drawing', function () {
     cleanupSVG(svg)
   })
 })
+
+describe('Inkscape layers', () => {
+  const open = body => {
+    const svg = new DOMParser().parseFromString(
+      `<svg xmlns="${NS.SVG}" xmlns:inkscape="${NS.INKSCAPE}" xmlns:sodipodi="${NS.SODIPODI}">${body}</svg>`, 'image/svg+xml'
+    ).documentElement
+    const drawing = new draw.Drawing(svg)
+    drawing.identifyLayers()
+    return drawing
+  }
+  const layer = (id, label, content = '') =>
+    `<g id="${id}" inkscape:groupmode="layer" inkscape:label="${label}">${content}</g>`
+
+  it('uses the layer label without touching object titles or ordinary SCADA groups', () => {
+    const drawing = open(layer('a', 'Process', '<g inkscape:label="binding"><rect><title>Pump</title></rect></g>') +
+      layer('b', 'New label', '<title>Old label</title>'))
+    assert.equal(drawing.getNumLayers(), 2)
+    assert.equal(drawing.getLayerName(1), 'New label')
+    assert.ok(drawing.setCurrentLayer('Process'))
+    assert.equal(drawing.setCurrentLayerName('Devices'), 'Devices')
+    const group = drawing.getCurrentLayer()
+    assert.equal(group.getAttributeNS(NS.INKSCAPE, 'label'), 'Devices')
+    assert.equal(group.firstElementChild.textContent, 'Devices')
+    assert.equal(group.querySelector('rect title').textContent, 'Pump')
+  })
+
+  it('keeps duplicate names independently addressable without rewriting labels', () => {
+    const drawing = open(layer('a', 'Same') + layer('b', 'Same') + layer('c', 'Same (2)') + layer('d', '__proto__'))
+    assert.equal(drawing.getLayerByName('Same').id, 'a')
+    assert.equal(drawing.getLayerByName('Same (2)').id, 'c')
+    assert.equal(drawing.getLayerByName('__proto__').id, 'd')
+    drawing.setLayerVisibility('Same (3)', false)
+    assert.ok(drawing.getLayerVisibility('Same'))
+    drawing.identifyLayers()
+    assert.equal(drawing.getLayerByName('Same (3)').getAttributeNS(NS.INKSCAPE, 'label'), 'Same')
+    assert.equal(drawing.getLayerByName('Same (3)').getAttribute('display'), 'none')
+    drawing.setCurrentLayer('Same')
+    drawing.setCurrentLayerName('Renamed')
+    assert.equal(drawing.getLayerByName('Same').id, 'b')
+    assert.equal(drawing.getCurrentLayer().id, 'a')
+  })
+
+  it('preserves paint order across separate runs of loose artwork', () => {
+    const drawing = open('<rect id="bg"/>' + layer('a', 'Layer 1') + '<g id="middle"/><path id="line"/>' + layer('b', 'Front') + '<text id="top"/>')
+    drawing.identifyLayers()
+    assert.equal(drawing.getNumLayers(), 5)
+    assert.deepEqual(drawing.all_layers.map(l => l.getGroup().id || l.getGroup().children[1].id), ['bg', 'a', 'middle', 'b', 'top'])
+    assert.equal(drawing.all_layers[2].getGroup().lastElementChild.id, 'line')
+  })
+
+  it('restores a sublayer, reorders only siblings and saves the active ID', () => {
+    const drawing = open('<sodipodi:namedview inkscape:current-layer="b"/>' +
+      layer('parent', 'Parent', layer('a', 'A') + layer('b', 'B')) + layer('c', 'C'))
+    assert.equal(drawing.getCurrentLayerName(), 'B')
+    assert.equal(drawing.getLayerByName('Parent').style.pointerEvents, 'none')
+    assert.equal(drawing.getCurrentLayer().style.pointerEvents, 'all')
+    assert.equal(drawing.setCurrentLayerPosition(2), null)
+    drawing.setCurrentLayerPosition(0)
+    assert.equal(drawing.getCurrentLayer().parentElement.id, 'parent')
+    assert.equal(drawing.getCurrentLayer().nextElementSibling.id, 'a')
+    drawing.setCurrentLayer('A')
+    assert.equal(drawing.getNamedView().getAttributeNS(NS.INKSCAPE, 'current-layer'), 'a')
+    drawing.setCurrentLayer('Parent')
+    assert.equal(drawing.getLayerByName('A').style.pointerEvents, 'none')
+  })
+
+  it('inherits locks and prevents editing the locked branch', () => {
+    const drawing = open('<g inkscape:groupmode="layer" inkscape:label="Parent" sodipodi:insensitive="true">' +
+      layer('nested', 'Child') + '</g>' + layer('a', 'Other'))
+    drawing.setCurrentLayer('Child')
+    assert.ok(drawing.isLayerLocked())
+    assert.equal(drawing.getCurrentLayer().style.pointerEvents, 'none')
+    assert.equal(drawing.setCurrentLayerName('Edited'), null)
+    assert.equal(drawing.deleteCurrentLayer(), null)
+    assert.equal(drawing.cloneLayer('Copy'), null)
+    assert.equal(drawing.isLayerLocked('Other'), false)
+  })
+})

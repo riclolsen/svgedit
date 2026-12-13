@@ -175,6 +175,7 @@ export default class SvgCanvas {
   setCurrentLayer(name: string): boolean
   renameCurrentLayer(newName: string): boolean
   setCurrentLayerPosition(newPos: number): boolean
+  toggleLayerLock(name: string): void
   setLayerVisibility(name: string, bVisible: boolean): void
   moveSelectedToLayer(layerName: string): void
   cloneLayer(name?: string): void

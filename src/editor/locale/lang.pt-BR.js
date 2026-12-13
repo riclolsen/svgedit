@@ -201,6 +201,9 @@ export default {
     flip_vertical: 'Virar verticalmente'
   },
   layers: {
+    lock: 'Bloquear camada',
+    unlock: 'Desbloquear camada',
+    inherited_lock: 'Bloqueada pela camada superior',
     layer: 'Camada',
     layers: 'Camadas',
     del: 'Deletar Camada',

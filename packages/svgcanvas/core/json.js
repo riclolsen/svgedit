@@ -103,7 +103,9 @@ export const addSVGElementsFromJson = (data) => {
     }
   }
   // if shape is a path but we need to create a rect/ellipse, then remove the path
-  const currentLayer = svgCanvas?.getDrawing?.()?.getCurrentLayer?.()
+  const drawing = svgCanvas?.getDrawing?.()
+  if (drawing?.isLayerLocked?.()) return null
+  const currentLayer = drawing?.getCurrentLayer?.()
   if (shape && data.element !== shape.tagName) {
     shape.remove()
     shape = null

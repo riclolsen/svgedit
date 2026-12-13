@@ -83,7 +83,7 @@ class Layer {
    * @returns {void}
    */
   activate () {
-    this.group_.style.pointerEvents = 'all'
+    this.group_.style.pointerEvents = Layer.isLocked(this.group_) ? 'none' : 'all'
   }
 
   /**
@@ -168,16 +168,15 @@ class Layer {
    * @returns {string|null} The new name if changed; otherwise, null.
    */
   setName (name, hrService) {
-    const previousName = this.name_
     // now change the underlying title element contents
     const title = this.getTitleElement()
     if (title) {
-      while (title.firstChild) { title.removeChild(title.firstChild) }
+      const previousName = title.textContent
       title.textContent = name
       this.name_ = name
 
       const root = this.group_.closest('svg')
-      if (root && root.getAttribute('xmlns:inkscape') === NS.INKSCAPE) {
+      if (this.group_.hasAttributeNS(NS.INKSCAPE, 'groupmode') || root?.getAttribute('xmlns:inkscape') === NS.INKSCAPE) {
         const previousLabel = this.group_.getAttributeNS(NS.INKSCAPE, 'label')
         this.group_.setAttributeNS(NS.INKSCAPE, 'inkscape:label', name)
         if (hrService) {
@@ -202,6 +201,13 @@ class Layer {
     this.group_.remove()
     this.group_ = undefined
     return group
+  }
+
+  static isLocked (element) {
+    for (let node = element; node; node = node.parentElement) {
+      if (node.getAttributeNS?.(NS.SODIPODI, 'insensitive') === 'true') return true
+    }
+    return false
   }
 
   /**

@@ -108,6 +108,7 @@ const svgCanvasToString = () => {
       element.replaceWith(svg)
     }
   })
+  svgCanvas.getCurrentDrawing?.()?.syncCurrentLayer?.(true)
   const output = svgCanvas.svgToString(svgCanvas.getSvgContent(), 0)
 
   // Rewrap gsvg
@@ -136,6 +137,12 @@ const svgToString = (elem, indent) => {
 
   if (elem) {
     cleanupElement(elem)
+    // Use the same prefixes as the namespace declarations on the root.
+    const qualifiedName = node => {
+      const prefix = node.namespaceURI !== NS.SVG && nsMap[node.namespaceURI]
+      return prefix ? prefix + ':' + node.localName : node.localName
+    }
+    const tagName = qualifiedName(elem)
     const attrs = [...elem.attributes]
     const childs = elem.childNodes
 
@@ -143,7 +150,7 @@ const svgToString = (elem, indent) => {
       out.push(' ')
     }
     out.push('<')
-    out.push(elem.localName)
+    out.push(tagName)
     if (elem.id === 'svgcontent') {
       // Process root element separately
       const res = svgCanvas.getResolution()
@@ -234,7 +241,7 @@ const svgToString = (elem, indent) => {
           (!attr.namespaceURI || nsMap[attr.namespaceURI])
         ) {
           out.push(' ')
-          out.push(attr.nodeName)
+          out.push(qualifiedName(attr))
           out.push('="')
           out.push(attrVal)
           out.push('"')
@@ -275,11 +282,13 @@ const svgToString = (elem, indent) => {
           if (attr.localName === 'd') {
             attrVal = svgCanvas.pathActions.convertPath(elem, true)
           }
-          // Properly parse attribute value if it is a number!
-          if (!isNaN(attrVal) && !isNaN(parseFloat(attrVal))) {
-            attrVal = shortFloat(attrVal)
-          } else if (unitRe.test(attrVal)) {
-            attrVal = shortFloat(attrVal) + unit
+          // Labels and layer references are literal strings, even when numeric.
+          if (attr.namespaceURI !== NS.INKSCAPE && attr.localName !== 'id') {
+            if (!isNaN(attrVal) && !isNaN(parseFloat(attrVal))) {
+              attrVal = shortFloat(attrVal)
+            } else if (unitRe.test(attrVal)) {
+              attrVal = shortFloat(attrVal) + unit
+            }
           }
 
           // Embed images when saving
@@ -303,7 +312,7 @@ const svgToString = (elem, indent) => {
             attr.namespaceURI === NS.SVG ||
             nsMap[attr.namespaceURI]
           ) {
-            out.push(attr.nodeName)
+            out.push(qualifiedName(attr))
             out.push('="')
             out.push(attrVal)
             out.push('"')
@@ -319,7 +328,7 @@ const svgToString = (elem, indent) => {
               nsMap[attr.namespaceURI]
             ) {
               out.push(' ')
-              out.push(attr.nodeName)
+              out.push(qualifiedName(attr))
               out.push('="')
               out.push(attrVal)
               out.push('"')
@@ -383,7 +392,7 @@ const svgToString = (elem, indent) => {
         }
       }
       out.push('</')
-      out.push(elem.localName)
+      out.push(tagName)
       out.push('>')
     } else {
       out.push('/>')
@@ -674,6 +683,7 @@ const importSvgString = (xmlString, preserveDimension, doNotUseExisting, centerO
   let useEl
   try {
     // Get unique ID
+    if (svgCanvas.getCurrentDrawing().isLayerLocked()) return false
     const uid = hashCode(xmlString)
     let useExisting = false
     // Look for symbol and make sure symbol exists in image

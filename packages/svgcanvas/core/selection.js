@@ -5,6 +5,7 @@
  * @copyright 2011 Jeff Schiller
  */
 
+import Layer from './layer.js'
 import { NS } from './namespaces.js'
 import {
   getBBox,
@@ -96,6 +97,7 @@ const clearSelectionMethod = (noCall) => {
  * @fires module:selection.SvgCanvas#event:selected
  */
 const addToSelectionMethod = (elemsToAdd, showGrips) => {
+  elemsToAdd = Array.from(elemsToAdd).filter(elem => !Layer.isLayer(elem) && !Layer.isLocked(elem))
   const selectedElements = svgCanvas.getSelectedElements()
   if (!elemsToAdd.length) {
     return
@@ -232,10 +234,11 @@ const getMouseTargetMethod = (evt) => {
       svgCanvas.getCurrentGroup() || currentLayer
     )
   ) {
+    if (!mouseTarget?.parentNode) return svgRoot
     mouseTarget = mouseTarget.parentNode
   }
 
-  return mouseTarget
+  return Layer.isLayer(mouseTarget) ? svgRoot : mouseTarget
 }
 /**
  * @typedef {module:svgcanvas.ExtensionMouseDownStatus|module:svgcanvas.ExtensionMouseUpStatus|module:svgcanvas.ExtensionIDsUpdatedStatus|module:locale.ExtensionLocaleData[]|void} module:svgcanvas.ExtensionStatus
@@ -307,7 +310,7 @@ const getVisibleElementsAndBBoxes = (parent) => {
   const contentElems = []
   const elements = parent.children
   Array.from(elements).forEach((elem) => {
-    if (elem.getBBox) {
+    if (elem.getBBox && !Layer.isLayer(elem) && !Layer.isLocked(elem)) {
       contentElems.push({ elem, bbox: getStrokedBBoxDefaultVisible([elem]) })
     }
   })

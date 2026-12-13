@@ -7,6 +7,7 @@
  */
 
 import { NS } from './namespaces.js'
+import Layer from './layer.js'
 import * as hstry from './history.js'
 import * as pathModule from './path.js'
 import { warn, error } from '../common/logger.js'
@@ -291,6 +292,7 @@ const moveSelectedElements = (dx, dy, undoable = true) => {
  * @returns {void}
  */
 const cloneSelectedElements = (x, y) => {
+  if (svgCanvas.getCurrentDrawing?.()?.isLayerLocked?.()) return
   const selectedElements = svgCanvas.getSelectedElements()
   const currentGroup = svgCanvas.getCurrentGroup()
   let i
@@ -1472,7 +1474,7 @@ const cycleElement = next => {
   let elem = false
   const allElems = getVisibleElements(
     currentGroup || svgCanvas.getCurrentDrawing().getCurrentLayer()
-  )
+  ).filter(elem => !Layer.isLayer(elem) && !Layer.isLocked(elem))
   if (!allElems.length) {
     return
   }

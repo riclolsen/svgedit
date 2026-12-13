@@ -1076,7 +1076,7 @@ const elementsAtPoint = (clientX, clientY) => {
     if (el.correspondingUseElement) el = el.correspondingUseElement
     if (el === container || !container.contains(el)) continue
     while (el.parentNode !== container) el = el.parentNode
-    if (el.nodeName === 'title' || stack.includes(el)) continue
+    if (el.nodeName === 'title' || draw.Layer.isLayer(el) || draw.Layer.isLocked(el) || stack.includes(el)) continue
     stack.push(el)
   }
   return stack
@@ -1111,6 +1111,7 @@ const elementBelowAtPoint = (clientX, clientY, selectedElements) => {
  * @returns {void}
  */
 const mouseDownEvent = (evt) => {
+  if (svgCanvas.getCurrentDrawing?.()?.isLayerLocked?.()) return
   const dataStorage = svgCanvas.getDataStorage()
   const selectedElements = svgCanvas.getSelectedElements()
   const zoom = svgCanvas.getZoom()
