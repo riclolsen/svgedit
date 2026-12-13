@@ -345,3 +345,27 @@ test.describe('Group transform preservation', () => {
     }
   })
 })
+
+test('fine arrows bypass snapping and preserve normal movement and undo', async ({ page }) => {
+  await visitAndApproveStorage(page)
+  await setSvgSource(page, '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect id="fine" x="100" y="100" width="40" height="40"/></svg>')
+  const rect = page.locator('#fine')
+  await rect.click()
+  const position = () => rect.evaluate(el => {
+    const { x, y } = el.getBoundingClientRect()
+    return { x, y }
+  })
+  const start = await position()
+  await page.keyboard.press('Control+Alt+ArrowRight')
+  await page.keyboard.press('Control+Alt+ArrowUp')
+  const moved = await position()
+  expect(moved.x - start.x).toBeCloseTo(0.1, 2)
+  expect(moved.y - start.y).toBeCloseTo(-0.1, 2)
+  await page.keyboard.press('Control+z')
+  expect((await position()).y).toBeCloseTo(start.y, 2)
+  await rect.click()
+  await page.keyboard.press('Control+Alt+ArrowLeft')
+  expect((await position()).x).toBeCloseTo(start.x, 2)
+  await page.keyboard.press('ArrowDown')
+  expect((await position()).y - start.y).toBeCloseTo(10, 2)
+})

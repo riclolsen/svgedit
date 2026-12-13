@@ -8,6 +8,7 @@ const paths = {
   path: 'M3 17h4v4H3zM17 3h4v4h-4zM5 17Q5 5 17 5M5 5h4M5 5v4',
   rect: 'M3 5h18v14H3z',
   square: 'M4 4h16v16H4z',
+  polygon: 'M12 2l10 7-4 12H6L2 9z',
   ellipse: 'M21 12a9 7 0 1 1-18 0 9 7 0 1 1 18 0',
   circle: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
   text: 'M4 8V4h16v4M12 4v16M8 20h8',

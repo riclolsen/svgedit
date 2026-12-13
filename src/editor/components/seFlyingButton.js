@@ -64,12 +64,8 @@ export class FlyingButton extends HTMLElement {
           width: 24px;
           height: 24px;
         }
-        .overall.pressed .button-icon,
-        .overall.pressed .handle {
-          background-color: var(--icon-bg-color-hover) !important;
-        }
         .overall.pressed .menu-button {
-          background-color: var(--icon-bg-color-hover) !important;
+          background-color: #214754 !important;
         }
         .disabled {
           opacity: 0.3;

@@ -911,3 +911,69 @@ ul li.current {
 @media (max-width: 940px) {
   #studio_context span { display: none }
 }
+
+/* Server display picker */
+#server_picker {
+  width: min(580px, 94vw);
+  height: min(570px, 86dvh);
+  padding: 0;
+  margin: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text-color);
+  font: 14px var(--studio-font);
+  box-shadow: 0 24px 80px #0008;
+  overflow: hidden;
+}
+#server_picker[open] { display: flex; flex-direction: column }
+#server_picker::backdrop { background: #060c16a8 }
+#server_picker :is(header, footer, .picker-tools, button) { display: flex; align-items: center; gap: 10px }
+#server_picker header { padding: 14px 18px 0 }
+#server_picker h2 { flex: 1; font: 600 17px var(--studio-font); margin: 0 }
+#server_picker svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round }
+#server_picker header svg, #server_picker #file_list_container [aria-current] { color: var(--accent) }
+#server_picker .picker-tools { padding: 16px; border-bottom: 1px solid var(--border-color) }
+#server_picker :is(input, button) {
+  box-sizing: border-box;
+  font: inherit;
+  border: 1px solid var(--border-color);
+  color: inherit;
+  background: var(--main-bg-color);
+  border-radius: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
+}
+#server_picker input { flex: 1; min-width: 0; background: var(--input-color); color-scheme: dark }
+#server_picker input::placeholder { color: var(--muted) }
+#server_picker button { cursor: pointer; justify-content: center }
+#server_picker #close_list { font-size: 22px; padding: 0 10px; border: none; background: transparent }
+#server_picker #file_list_container {
+  flex: 1;
+  overflow: auto;
+  padding: 8px;
+  text-align: center;
+  color: var(--muted);
+  scrollbar-color: var(--border-color) transparent;
+}
+#server_picker #file_list_container button {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+#server_picker #file_list_container span { color: var(--text-color) }
+#server_picker [aria-current]::after { content: "Current"; margin-left: auto; font-size: 12px }
+#server_picker button:enabled:is(:hover, :focus-visible), #server_picker #file_list_container button:is(:hover, :focus-visible) {
+  background: var(--icon-bg-color-hover);
+  color: var(--accent);
+}
+#server_picker :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+#server_picker footer { justify-content: space-between; padding: 12px 16px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border-color) }
+@media (max-width: 420px) {
+  #server_picker footer span:last-child { display: none }
+  #server_picker .picker-tools { gap: 6px; padding: 10px }
+}

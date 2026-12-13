@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures.js'
+import { visitAndApproveStorage } from './helpers.js'
 
 test.describe('Main menu logic', () => {
   test('saves properties, preferences and export settings', async ({ page }) => {
@@ -117,4 +118,59 @@ test.describe('Main menu logic', () => {
     expect(result.rasterCalled).toBe(true)
     expect(result.savedDocProps).toBe(true)
   })
+})
+
+test('header opens and saves a server display', async ({ page }) => {
+  await page.route('**/Invoke/auth/listDisplays', route => route.fulfill({ json: ['station.svg'] }))
+  await page.route('**/Invoke/auth/openDisplay?file=station.svg', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect id="station" width="20" height="20"/></svg>'
+  }))
+  await page.route('**/Invoke/auth/saveDisplay', route => route.fulfill({ status: 200 }))
+  await visitAndApproveStorage(page)
+  await expect(page.locator('#tool_editor_homepage')).toHaveCount(0)
+  const header = page.locator('#studio_bar')
+  await header.getByRole('button', { name: 'Open from Server' }).click()
+  await page.locator('#file_list_container').getByText('station.svg').click()
+  await expect(page.locator('#title_panel')).toContainText('station.svg')
+  const saved = page.waitForRequest('**/Invoke/auth/saveDisplay', { timeout: 5000 })
+  await header.getByRole('button', { name: 'Save to Server' }).click()
+  const request = await saved
+  expect(request.method()).toBe('POST')
+  expect(request.postData()).toContain('station.svg')
+  expect(request.postData()).toContain('id="station"')
+})
+
+test('server picker retries, sorts, filters and supports keyboard navigation', async ({ page }) => {
+  let requests = 0
+  await page.route('**/Invoke/auth/listDisplays', route => {
+    requests++
+    if (requests === 1) return route.fulfill({ status: 503 })
+    return route.fulfill({ json: requests === 2 ? [] : ['unit10.svg', 'unit2.svg', 'pump.svg'] })
+  })
+  await visitAndApproveStorage(page)
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.locator('#studio_bar [data-command="tool_server_open"]').click()
+  const picker = page.locator('#server_picker')
+  const list = picker.locator('#file_list_container')
+  const refresh = picker.getByRole('button', { name: 'Refresh list' })
+  await expect(list).toContainText('Could not load')
+  await refresh.click()
+  await expect(list).toContainText('No displays')
+  await refresh.click()
+  const rows = list.getByRole('button')
+  await expect(rows).toHaveText(['pump.svg', 'unit2.svg', 'unit10.svg'])
+  await picker.getByRole('button', { name: 'Sort descending' }).click()
+  await expect(rows.first()).toHaveText('unit10.svg')
+  const search = picker.getByRole('searchbox')
+  await search.fill('missing')
+  await expect(list).toContainText('No matching')
+  await search.fill('UNIT')
+  await expect(rows).toHaveCount(2)
+  await search.press('ArrowDown')
+  await expect(rows.first()).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(rows.last()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(picker).toHaveCount(0)
 })

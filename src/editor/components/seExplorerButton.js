@@ -89,32 +89,46 @@ export class ExplorerButton extends HTMLElement {
     }
     .button-icon {
     }
-    .menu {
+    .menu, .image-lib {
       position: fixed;
-      margin-left: 34px;
-      background: none !important;
-      display:none;
-      top: 30%;
-      left: 171px;
+      z-index: 1000;
+      top: min(30vh, 110px);
+      max-height: calc(100dvh - min(30vh, 110px) - 16px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-color) transparent;
+      box-sizing: border-box;
+      background: var(--panel);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 5px;
+      display: none;
+      box-shadow: 0 8px 24px #0005;
     }
     .image-lib {
-      position: fixed;
-      left: 34px;
-      top: 30%;
-      background: #E8E8E8;
-      display: none;
+      left: 54px;
+      width: min(214px, 100vw - 184px);
       flex-wrap: wrap;
-      flex-direction: row;
-      width: 170px;
+      justify-content: space-evenly;
+    }
+    .image-lib se-button {
+      width: 38px;
+      border-radius: 6px;
+    }
+    .menu {
+      left: min(272px, 100vw - 126px);
+      width: 122px;
     }
     .menu-item {
-      line-height: 1em;
-      padding: 0.5em;
-      border: 1px solid #5a6162;
-      background: #E8E8E8;
-      margin-bottom: -1px;
-      white-space: nowrap;
+      font: 13px var(--studio-font);
+      text-align: left;
+      text-transform: capitalize;
+      padding: 7px;
+      border-radius: 5px;
+      cursor: pointer;
     }
+    .menu-item.pressed { color: var(--accent) }
     .open-lib {
       display: inline-flex;
     }
@@ -131,7 +145,7 @@ export class ExplorerButton extends HTMLElement {
         <img class="button-icon" src="explorer.svg" alt="icon">
         <div class="handle"></div>
       </div>
-      <div class="image-lib"">
+      <div class="image-lib">
         <se-button></se-button>
      </div>
       <div class="menu">
@@ -185,7 +199,7 @@ export class ExplorerButton extends HTMLElement {
           const json = await response.json()
           const { lib } = json
           this.$menu.innerHTML = lib.map((menu, i) => (
-          `<div data-menu="${menu}" class="menu-item ${(i === 0) ? 'pressed' : ''} ">${menu}</div>`
+          `<div data-menu="${menu}" class="menu-item ${(i === 0) ? 'pressed' : ''} ">${menu.replaceAll('_', ' ')}</div>`
           )).join('')
           await this.updateLib(lib[0])
         } catch (error) {
@@ -318,16 +332,16 @@ export class ExplorerButton extends HTMLElement {
       const json = await response.json()
       this.data = json.data
       const size = json.size ?? 300
-      const fill = json.fill ? '#333' : 'none'
+      const fill = json.fill ? '#d9e6f3' : 'none'
       const off = size * 0.05
       const vb = [-off, -off, size + off * 2, size + off * 2].join(' ')
       const stroke = json.fill ? 0 : (size / 30)
       this.$lib.innerHTML = Object.entries(this.data).map(([key, path]) => {
         const encoded = btoa(`
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">
-          <svg viewBox="${vb}"><path fill="${fill}" stroke="#f8bb00" stroke-width="${stroke}" d="${path}"></path></svg>
+          <svg viewBox="${vb}"><path fill="${fill}" stroke="#d9e6f3" stroke-width="${stroke}" d="${path}"></path></svg>
         </svg>`)
-        return `<se-button data-shape="${key}"src="data:image/svg+xml;base64,${encoded}"></se-button>`
+        return `<se-button data-shape="${key}" src="data:image/svg+xml;base64,${encoded}"></se-button>`
       }).join('')
     } catch (error) {
       console.error(`could not read file:${libDir}${lib}.json`, error)

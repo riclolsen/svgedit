@@ -57,77 +57,109 @@ export default {
       }, 3000)
     }
 
-    const clickServerOpen = async () => {
-      try {
-        const res = await fetch(`${serverUrl}${listPath}`)
-        if (!res.ok) throw new Error('Failed to fetch file list')
-        const files = await res.json()
-        showFileListDialog(files)
-      } catch (err) {
-        console.error(err)
-        showMessage(`Error fetching file list: ${err.message}`, true)
-      }
-    }
+    const clickServerOpen = () => {
+      if ($id('server_picker')) return
+      const dialog = document.createElement('dialog')
+      dialog.id = 'server_picker'
+      dialog.setAttribute('aria-labelledby', 'server_picker_title')
+      dialog.innerHTML = `
+        <header>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v7H3zM3 13h18v7H3zM6 7.5h2M6 16.5h2"/></svg>
+          <h2 id="server_picker_title">Open from Server</h2>
+          <button id="close_list" aria-label="Close" title="Close (Esc)">×</button>
+        </header>
+        <div class="picker-tools">
+          <input autofocus type="search" aria-label="Search displays" placeholder="Search displays…" autocomplete="off">
+          <button class="sort" aria-label="Sort descending">A–Z ↓</button>
+          <button class="refresh" title="Refresh list" aria-label="Refresh list">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>
+          </button>
+        </div>
+        <div id="file_list_container" aria-label="Server displays" role="group"></div>
+        <footer><span role="status"></span><span>↑ ↓ Navigate · Enter Open</span></footer>`
+      const search = dialog.querySelector('input')
+      const list = dialog.querySelector('#file_list_container')
+      const status = dialog.querySelector('[role=status]')
+      const sort = dialog.querySelector('.sort')
+      const refresh = dialog.querySelector('.refresh')
+      const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+      let files = []
+      let descending = false
 
-    const showFileListDialog = (files) => {
-      const dialog = document.createElement('div')
-      dialog.style.cssText = `
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.5);
-            display: flex; align-items: center; justify-content: center;
-            z-index: 10000;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        `
-
-      const content = document.createElement('div')
-      content.style.cssText = `
-            background: white;
-            width: 400px;
-            max-height: 80vh;
-            border-radius: 12px;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            overflow: hidden;
-        `
-
-      content.innerHTML = `
-            <div style="padding: 20px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; background: #f9fafb;">
-                <h3 style="margin: 0; color: #111827;">Open from Server</h3>
-                <button id="close_list" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #9ca3af;">&times;</button>
-            </div>
-            <div id="file_list_container" style="flex: 1; overflow-y: auto; padding: 10px;">
-                ${files.length === 0 ? '<p style="text-align: center; color: #6b7280;">No files found on server.</p>' : ''}
-            </div>
-        `
-
-      const listContainer = content.querySelector('#file_list_container')
-      files.forEach(file => {
-        const item = document.createElement('div')
-        item.style.cssText = `
-                padding: 12px 16px;
-                cursor: pointer;
-                border-radius: 8px;
-                transition: background 0.2s;
-                color: #374151;
-                margin-bottom: 4px;
-            `
-        item.textContent = file
-        item.onmouseover = () => { item.style.background = '#f3f4f6' }
-        item.onmouseout = () => { item.style.background = 'transparent' }
-        item.onclick = () => {
-          loadServerFile(file)
-          dialog.remove()
+      const render = () => {
+        const query = search.value.trim().toLocaleLowerCase()
+        const matches = files.filter(file => file.toLocaleLowerCase().includes(query))
+        matches.sort(collator.compare)
+        if (descending) matches.reverse()
+        list.replaceChildren()
+        list.scrollTop = 0
+        status.textContent = matches.length + ' of ' + files.length + ' displays'
+        if (!matches.length) {
+          list.textContent = files.length ? 'No matching displays. Try another search.' : 'No displays on this server.'
         }
-        listContainer.appendChild(item)
-      })
+        for (const file of matches) {
+          const row = document.createElement('button')
+          row.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v6h5M8 16l3-4 2 3 2-2 2 3"/></svg><span></span>'
+          row.querySelector('span').textContent = file
+          if (file === currentFilename) row.setAttribute('aria-current', 'true')
+          row.onclick = () => {
+            dialog.close()
+            loadServerFile(file)
+          }
+          list.append(row)
+        }
+      }
 
-      dialog.appendChild(content)
-      document.body.appendChild(dialog)
-
-      content.querySelector('#close_list').onclick = () => dialog.remove()
-      dialog.onclick = (e) => { if (e.target === dialog) dialog.remove() }
+      const controller = new AbortController()
+      const reload = async () => {
+        refresh.disabled = sort.disabled = true
+        search.readOnly = true
+        list.textContent = status.textContent = 'Loading displays…'
+        try {
+          const res = await fetch(serverUrl + listPath, { signal: controller.signal })
+          if (!res.ok) throw new Error('Failed to fetch file list')
+          files = await res.json()
+          render()
+          search.readOnly = sort.disabled = false
+        } catch (err) {
+          if (controller.signal.aborted) return
+          list.textContent = 'Could not load displays. Use Refresh to try again.'
+          status.textContent = 'Connection failed'
+          console.error(err)
+        } finally {
+          refresh.disabled = false
+        }
+      }
+      search.oninput = render
+      refresh.onclick = reload
+      sort.onclick = () => {
+        descending = !descending
+        sort.textContent = descending ? 'Z–A ↑' : 'A–Z ↓'
+        sort.setAttribute('aria-label', descending ? 'Sort ascending' : 'Sort descending')
+        render()
+      }
+      dialog.onkeydown = e => {
+        e.stopPropagation()
+        const row = e.target.closest('#file_list_container button')
+        if (!row && e.target !== search) return
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault()
+          if (e.key === 'ArrowDown') (row ? row.nextElementSibling : list.firstElementChild)?.focus()
+          else (row ? row.previousElementSibling || search : list.lastElementChild)?.focus()
+        } else if (e.key === 'Enter' && !row && !e.isComposing) {
+          e.preventDefault()
+          list.firstElementChild?.click()
+        }
+      }
+      dialog.querySelector('#close_list').onclick = () => dialog.close()
+      dialog.onclick = e => { if (e.target === dialog) dialog.close() }
+      dialog.onclose = () => {
+        controller.abort()
+        dialog.remove()
+      }
+      document.body.append(dialog)
+      dialog.showModal()
+      reload()
     }
 
     const loadServerFile = async (filename) => {

@@ -178,6 +178,15 @@ class Editor extends EditorStartup {
           this.moveUpDownSelected('Down')
         }
       },
+      ...Object.entries({
+        arrowup: [0, -1],
+        arrowdown: [0, 1],
+        arrowleft: [-1, 0],
+        arrowright: [1, 0]
+      }).map(([key, [dx, dy]]) => ({
+        key: ['alt+ctrl+' + key, true],
+        fn: () => this.moveSelected(dx, dy, true)
+      })),
       {
         key: ['arrowup', true],
         fn: () => {
@@ -1049,9 +1058,22 @@ class Editor extends EditorStartup {
    * @param {Float} dx
    * @param {Float} dy
    * @returns {void}
+   * @param {boolean} [fine] Move one tenth of an unsnapped step.
    */
-  moveSelected (dx, dy) {
+  moveSelected (dx, dy, fine = false) {
     if (this.selectedElement || this.multiselected) {
+      if (fine) {
+        // Coordinate recalculation also snaps geometry during a move.
+        const config = this.svgCanvas.getCurConfig()
+        const snapping = config.gridSnapping
+        try {
+          config.gridSnapping = false
+          this.svgCanvas.moveSelectedElements(dx / 10, dy / 10)
+        } finally {
+          config.gridSnapping = snapping
+        }
+        return
+      }
       if (this.configObj.curConfig.gridSnapping) {
         // Use grid snap value regardless of zoom level
         const multi =
