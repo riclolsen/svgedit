@@ -987,3 +987,24 @@ ul li.current {
 #widget_range label[hidden] { display: none }
 #widget_range input { margin-top: 5px }
 #chart_hint { color: var(--muted) }
+
+#studio_bar #studio_preview { color: #64e3bd; border-color: #32605c }
+#studio_live_preview {
+  width: 96vw; height: 94dvh; padding: 0; margin: auto;
+  background: var(--panel); color: var(--text-color); font: 14px var(--studio-font);
+  border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden;
+}
+#studio_live_preview[open] { display: flex; flex-direction: column }
+#studio_live_preview::backdrop { background: #070f19bf }
+#studio_live_preview header { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 10px 16px }
+#studio_live_preview [role=status] { color: #ffd18b; font-size: 12px }
+#studio_live_preview .live[role=status] { color: #64e3bd }
+#studio_live_preview small { color: var(--muted) }
+#studio_live_preview iframe { flex: 1; width: 100%; min-height: 0; border: 0 }
+#studio_live_preview button {
+  margin-left: auto; cursor: pointer; border: 0; border-radius: 6px; padding: 8px 12px;
+  background: var(--accent); color: #072336; font: 600 13px var(--studio-font);
+}
+@media (max-width: 1080px) {
+  #studio_bar #studio_preview span { display: none }
+}

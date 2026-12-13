@@ -8,6 +8,7 @@ import {
 import editorTemplate from './templates/editorTemplate.html'
 import SvgCanvas from '@svgedit/svgcanvas'
 import Rulers from './Rulers.js'
+import { showLivePreview } from './scada/livePreview.js'
 
 /**
    * @fires module:svgcanvas.SvgCanvas#event:svgEditorReady
@@ -56,6 +57,7 @@ class EditorStartup {
 
   initWorkspace () {
     const root = this.$svgEditor
+    $id('studio_preview').onclick = () => showLivePreview(this.svgCanvas)
     root.querySelectorAll('[data-command]').forEach(button => {
       button.onclick = () => $id(button.dataset.command)?.click()
     })
