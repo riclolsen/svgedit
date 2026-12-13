@@ -1,4 +1,5 @@
 /* globals svgEditor */
+import { sourceTools } from './sourceTools.js'
 import svgSourceDialogHTML from './svgSourceDialog.html'
 
 import { studioDialog } from './studioDialog.js'
@@ -24,6 +25,9 @@ export class SeSvgSourceEditorDialog extends HTMLElement {
     this.$copySec = this._shadowRoot.querySelector('#save_output_btns')
     this.$applySec = this._shadowRoot.querySelector('#tool_source_back')
     this.$toggleDynamic = this._shadowRoot.querySelector('#tool_source_dynamic')
+    this.tools = sourceTools(this._shadowRoot.querySelector('#svg_source_container'), () => {
+      if (this.applysec !== 'false') this.$saveBtn.click()
+    })
     this.$toggleDynamic.checked = svgEditor.configObj.curConfig.dynamicOutput
   }
 
@@ -60,8 +64,9 @@ export class SeSvgSourceEditorDialog extends HTMLElement {
     switch (name) {
       case 'dialog':
         if (newValue === 'open') {
-          this.$sourceTxt.focus()
+          this.tools.load(this.value || '')
           this.$dialog.open()
+          this.$sourceTxt.focus()
         } else {
           this.$dialog.close()
           this.$sourceTxt.blur()
@@ -82,7 +87,7 @@ export class SeSvgSourceEditorDialog extends HTMLElement {
         }
         break
       case 'value':
-        this.$sourceTxt.value = newValue
+        this.tools.load(newValue)
         break
       case 'tools-source_save':
         this.$saveBtn.textContent = newValue
@@ -190,6 +195,7 @@ export class SeSvgSourceEditorDialog extends HTMLElement {
       this.dispatchEvent(closeEvent)
     }
     const onSaveHandler = () => {
+      if (!this.tools.parse(this.$sourceTxt.value)) return
       const closeEvent = new CustomEvent('change', {
         detail: {
           value: this.$sourceTxt.value,

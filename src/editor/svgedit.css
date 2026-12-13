@@ -776,6 +776,8 @@ ul li.current {
 }
 #widget_library .widget-grid button:is(:hover,[aria-pressed=true]) { border-color: var(--accent); background: #233c49 }
 .widget-grid span { height: 32px; display: grid; place-items: center }
+#scada_workspace .widget-grid .widget-symbol { width: 30px; height: 30px; fill: #47d6a1; stroke: none }
+#scada_workspace [data-kind="alarm"] .widget-symbol { fill: #fbbf24 }
 .widget-grid strong { color: #63d9ee; font: 600 21px ui-monospace, monospace; letter-spacing: -1px }
 .widget-grid em { color: #c3b3ff; border: 1px solid #8e7adb; background: #363754; padding: 2px 10px; font: 650 12px monospace; border-radius: 4px }
 .widget-grid .lamp { background: #47d6a1; border-radius: 50%; height: 16px; width: 16px; box-shadow: 0 0 0 4px #47d6a126, 0 0 0 5px #47d6a15c }
@@ -977,3 +979,11 @@ ul li.current {
   #server_picker footer span:last-child { display: none }
   #server_picker .picker-tools { gap: 6px; padding: 10px }
 }
+
+#scada_workspace .widget-grid .chart-icon { width: 36px; height: 30px; color: var(--accent); stroke-width: 4 }
+#widget_range { border: 0; padding: 0; margin: 0; min-width: 0 }
+#widget_range:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px }
+#widget_range label { min-width: 0 }
+#widget_range label[hidden] { display: none }
+#widget_range input { margin-top: 5px }
+#chart_hint { color: var(--muted) }

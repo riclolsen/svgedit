@@ -125,3 +125,58 @@ test('browses tags on a narrow screen and edits a readout format without losing 
   await page.locator('#tool_undo').click()
   await expect(page.locator('#svgcontent text')).toHaveCount(0)
 })
+
+test('equipment, alarm, flow and link widgets survive SVG export and reload', async ({ page }) => {
+  await visitAndApproveStorage(page)
+  const kinds = ['pump', 'valve', 'breaker', 'alarm', 'flow', 'link']
+  for (const kind of kinds) {
+    await page.locator(`[data-kind="${kind}"]`).click()
+    await page.locator('#widget_tag').fill('UNIT.' + kind)
+    await page.locator('#widget_form .primary').click()
+  }
+  await expect(page.locator('#binding_count')).toHaveText('6')
+  const saved = await page.evaluate(() => window.svgEditor.svgCanvas.svgCanvasToString())
+  await setSvgSource(page, saved)
+  const data = await page.locator('#svgcontent path, #svgcontent text').evaluateAll(nodes => nodes.map(node => ({
+    type: node.localName,
+    binding: JSON.parse(node.getAttributeNS('http://www.inkscape.org/namespaces/inkscape', 'label')),
+    format: node.querySelector('tspan')?.textContent,
+    width: node.getBBox().width
+  })))
+  expect(data.map(item => item.binding.tag)).toEqual(kinds.map(kind => 'UNIT.' + kind))
+  for (const item of data.slice(0, 4)) {
+    expect(item.type).toBe('path')
+    expect(item.width).toBeGreaterThan(20)
+    expect(item.binding.attr).toBe('color')
+    expect(item.binding.list.every(rule => rule.tag === item.binding.tag)).toBe(true)
+    expect(item.binding.list.map(rule => rule.data)).toEqual(['1', item.binding.tag === 'UNIT.alarm' ? 'a' : '2', 'f'])
+  }
+  expect(data[4].format).toBe('u^%5.1f')
+  expect(data[5].format).toBe('OFFLINE|ONLINE|UNKNOWN')
+})
+
+test('ring and plot persist custom ranges and source tags', async ({ page }) => {
+  await visitAndApproveStorage(page)
+  const form = page.locator('#widget_form')
+  for (const kind of ['gauge', 'plot']) {
+    await page.locator('[data-kind="' + kind + '"]').click()
+    await form.locator('#widget_tag').fill('TEMP.' + kind)
+    await form.getByLabel('Minimum').fill('-20')
+    await form.getByLabel('Maximum').fill('-30')
+    await form.locator('.primary').click()
+    expect(await form.getByLabel('Maximum').evaluate(input => input.validity.valid)).toBe(false)
+    await form.getByLabel('Maximum').fill('80')
+    if (kind === 'gauge') await form.getByLabel('Ring thickness').fill('30')
+    else await form.getByLabel('Window').fill('600')
+    await form.locator('.primary').click()
+    await expect(page.locator('#binding_results')).toContainText('TEMP.' + kind)
+  }
+  const saved = await page.evaluate(() => window.svgEditor.svgCanvas.svgCanvasToString())
+  await setSvgSource(page, saved)
+  const bindings = await page.locator('#svgcontent rect').evaluateAll(rects => rects.map(rect =>
+    JSON.parse(rect.getAttributeNS('http://www.inkscape.org/namespaces/inkscape', 'label'))))
+  expect(bindings).toEqual([
+    expect.objectContaining({ attr: 'set', tag: '#arc', src: 'TEMP.gauge', prompt: '-20,80,70' }),
+    expect.objectContaining({ attr: 'open', istag: 1, src: 'TEMP.plot', width: 600, y: -20, height: 100 })
+  ])
+})

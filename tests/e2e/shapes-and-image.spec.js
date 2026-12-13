@@ -50,3 +50,21 @@ test('selected shape tools retain visible outlines', async ({ page }) => {
     await expect(icon).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   }
 })
+
+test('Clone beside Duplicate creates linked uses for single and multiple selections', async ({ page }) => {
+  await visitAndApproveStorage(page)
+  await setSvgSource(page, '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect id="one" x="20" y="20" width="50" height="50"/><circle id="two" cx="160" cy="80" r="30"/></svg>')
+  await page.locator('#one').click()
+  await page.locator('#tool_clone + #tool_create_clone').click()
+  const clones = page.locator('#svgcontent use')
+  await expect(clones).toHaveCount(1)
+  expect(await clones.evaluate(el => el.href.baseVal)).toBe('#one')
+  await page.locator('#tool_undo').click()
+  await expect(clones).toHaveCount(0)
+  await page.locator('#one').click()
+  await page.locator('#two').click({ modifiers: ['Shift'] })
+  await page.locator('#tool_clone_multi + #tool_create_clone_multi').click()
+  expect(await clones.evaluateAll(nodes => nodes.map(el => el.href.baseVal))).toEqual(['#one', '#two'])
+  await page.locator('#tool_undo').click()
+  await expect(clones).toHaveCount(0)
+})

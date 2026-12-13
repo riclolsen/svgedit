@@ -1,4 +1,4 @@
-import { scadaDefinitions } from './scadaDefinitions.js'
+import { bindingDefinition, scadaDefinitions } from './scadaDefinitions.js'
 import { parseXSAC, serializeXSAC } from './xsacParser.js'
 import { makeTagField } from './tagBrowser.js'
 
@@ -136,7 +136,7 @@ export class ScadaUI {
     this.animations.forEach((anim, index) => {
       const wrapper = document.createElement('div')
       wrapper.className = 'animation-card'
-      const def = scadaDefinitions[anim.attr]
+      const def = bindingDefinition(anim)
       const title = document.createElement('div')
       title.className = 'animation-title'
       title.innerHTML = `<b></b><button class="remove-btn" aria-label="Remove animation" data-index="${index}">×</button>`

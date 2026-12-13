@@ -31,6 +31,7 @@ const paths = {
   text_decoration_overline: 'M4 4h16M6 20l6-12 6 12M8 16h8',
   delete: 'M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7',
   clone: 'M8 8h12v12H8zM4 16V4h12',
+  linked_clone: 'M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2',
   new: 'M12 4v16M4 12h16',
   go_up: 'M5 11l7-7 7 7M12 4v16',
   go_down: 'M5 13l7 7 7-7M12 20V4',

@@ -1,7 +1,10 @@
+import { sourceTools } from '../../dialogs/sourceTools.js'
+
 export class CodeEditorUI {
   constructor (editor) {
     this.editor = editor
     this.container = null
+    this.drafts = new WeakMap()
     this.currentElem = null
   }
 
@@ -9,70 +12,47 @@ export class CodeEditorUI {
     if (this.container) return
     const div = document.createElement('div')
     div.id = 'code_editor_panel'
+    div.className = 'source-pane'
+    div.setAttribute('role', 'dialog')
+    div.setAttribute('aria-label', 'Element source')
     div.style.cssText = `
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%);
-            width: 700px;
-            height: 600px;
-            background: #252526;
-            border: 1px solid #444;
-            padding: 0;
-            z-index: 6000;
-            display: none;
-            flex-direction: column;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            border-radius: 12px;
-            overflow: hidden;
-            color: #ccc;
-        `
-
+      position:fixed; left:50%; top:50%; transform:translate(-50%, -50%);
+      width:min(760px,94vw); height:min(590px,88dvh); box-sizing:border-box;
+      border:1px solid var(--border-color); border-radius:10px; padding:16px;
+      box-shadow:0 20px 60px #0007; z-index:6000; display:none; overflow:auto;
+      resize:both; min-width:min(320px,94vw); min-height:260px; max-width:98vw; max-height:96dvh`
     div.innerHTML = `
-            <div style="background: #323233; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444; cursor: move; user-select: none;" id="code_editor_header">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
-                    <strong style="color: #eee; font-size: 14px;">Source Editor</strong>
-                </div>
-                <button id="code_editor_close" style="background:none; border:none; font-size: 24px; cursor:pointer; color: #aaa; line-height: 1;">&times;</button>
-            </div>
-            <div style="flex: 1; padding: 0; display: flex; flex-direction: column; background: #1e1e1e;">
-                <textarea id="code_editor_textarea" spellcheck="false" style="flex: 1; width: 100%; font-family: 'Cascadia Code', 'Consolas', 'Monaco', 'Courier New', monospace; font-size: 13px; line-height: 1.6; padding: 20px; border: none; outline: none; background: #1e1e1e; color: #d4d4d4; resize: none;"></textarea>
-                <div style="padding: 15px 20px; background: #252526; border-top: 1px solid #444; display: flex; justify-content: space-between; align-items: center;">
-                    <span id="code_editor_status" style="font-size: 12px; color: #888;">Editing element</span>
-                    <div style="display: flex; gap: 10px;">
-                        <button id="code_editor_cancel" style="padding: 8px 20px; border: 1px solid #444; background: #333; color: #eee; border-radius: 6px; cursor: pointer; font-size: 13px; transition: all 0.2s;">Cancel</button>
-                        <button id="code_editor_apply" style="padding: 8px 20px; border: none; background: #007acc; color: white; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.2s;">Apply Changes</button>
-                    </div>
-                </div>
-            </div>
-        `
-
-    document.body.appendChild(div)
+      <style>
+        #code_editor_header { cursor:move }
+        #code_editor_status { color:var(--accent); overflow-wrap:anywhere }
+        #code_editor_apply { color:#072336; background:var(--accent); font-weight:600 }
+      </style>
+      <header id="code_editor_header">
+        <strong>Element source</strong><span id="code_editor_status"></span>
+        <button id="code_editor_close" aria-label="Close">×</button>
+      </header>
+      <textarea id="code_editor_textarea" aria-label="Element source code" spellcheck="false"></textarea>
+      <footer>
+        <button id="code_editor_cancel">Cancel</button>
+        <button id="code_editor_apply" title="Ctrl + Enter">Apply changes</button>
+      </footer>`
+    document.body.append(div)
     this.container = div
-
-    const closeBtn = div.querySelector('#code_editor_close')
-    const cancelBtn = div.querySelector('#code_editor_cancel')
-    const applyBtn = div.querySelector('#code_editor_apply')
-
-    closeBtn.onclick = () => this.hide()
-    cancelBtn.onclick = () => this.hide()
-    applyBtn.onclick = () => this.apply()
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.container.style.display === 'flex') {
-        this.hide()
-      }
-    })
-
+    this.text = div.querySelector('textarea')
+    this.tools = sourceTools(div, () => this.apply())
+    div.querySelector('#code_editor_close').onclick = () => this.hide()
+    div.querySelector('#code_editor_cancel').onclick = () => this.hide()
+    div.querySelector('#code_editor_apply').onclick = () => this.apply()
+    div.onkeydown = e => {
+      if (e.key === 'Escape') this.hide()
+    }
     this.makeDraggable(div, div.querySelector('#code_editor_header'))
   }
 
   makeDraggable (el, header) {
     let pos1 = 0; let pos2 = 0; let pos3 = 0; let pos4 = 0
     header.onmousedown = (e) => {
-      e = e || window.event
+      if (e.target.closest('button')) return
       e.preventDefault()
       pos3 = e.clientX
       pos4 = e.clientY
@@ -81,7 +61,7 @@ export class CodeEditorUI {
         document.onmousemove = null
       }
       document.onmousemove = (e) => {
-        e = e || window.event
+        if (e.target.closest('button')) return
         e.preventDefault()
         pos1 = pos3 - e.clientX
         pos2 = pos4 - e.clientY
@@ -100,6 +80,8 @@ export class CodeEditorUI {
   }
 
   hide () {
+    if (this.currentElem) this.drafts.delete(this.currentElem)
+    this.currentElem = null
     if (this.container) this.container.style.display = 'none'
   }
 
@@ -107,23 +89,30 @@ export class CodeEditorUI {
     if (!this.container || this.container.style.display === 'none') return
 
     const selected = this.editor.svgCanvas.getSelectedElements()
+    if (this.currentElem && this.tools.modified) {
+      if (selected?.length === 1 && selected[0] === this.currentElem) return
+      this.drafts.set(this.currentElem, this.text.value)
+    }
     if (!selected || selected.length !== 1 || !selected[0]) {
       this.currentElem = null
-      this.container.querySelector('#code_editor_textarea').value = 'Please select exactly one element to edit its code.'
+      this.text.disabled = true
+      this.tools.load('')
+      this.container.querySelector('#code_editor_status').textContent = 'Select one object on the canvas'
       this.container.querySelector('#code_editor_apply').disabled = true
       return
     }
 
     this.currentElem = selected[0]
     const canvas = this.editor.svgCanvas
-    const textarea = this.container.querySelector('#code_editor_textarea')
-    textarea.value = canvas.svgToString(this.currentElem, 0)
-    this.container.querySelector('#code_editor_status').textContent = `Editing <${this.currentElem.tagName.toLowerCase()}> element`
+    this.text.disabled = false
+    this.tools.load(canvas.svgToString(this.currentElem, 0), this.drafts.get(this.currentElem))
+    this.drafts.delete(this.currentElem)
+    this.container.querySelector('#code_editor_status').textContent = `<${this.currentElem.localName}> · #${this.currentElem.id}`
     this.container.querySelector('#code_editor_apply').disabled = false
   }
 
   apply () {
-    if (!this.currentElem) return
+    if (!this.currentElem || !this.currentElem.isConnected) return
     const xmlString = this.container.querySelector('#code_editor_textarea').value.trim()
 
     const canvas = this.editor.svgCanvas
@@ -135,20 +124,19 @@ export class CodeEditorUI {
     // Ensure we have a valid SVG context for parsing snippets with proper namespaces
     const wrappedXml = `<svg xmlns="${canvas.NS.SVG}" ${nsAttrs}>${xmlString}</svg>`
 
-    const parser = new DOMParser()
-    const doc = parser.parseFromString(wrappedXml, 'image/svg+xml')
-    const parserError = doc.querySelector('parsererror')
-
-    if (parserError) {
-      alert('Invalid SVG code: ' + parserError.textContent)
-      return
+    const root = this.tools.parse(wrappedXml)
+    if (!root) return
+    if (root.childElementCount !== 1 || Array.from(root.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())) {
+      return this.tools.error('Enter exactly one SVG element.')
     }
-
-    const newElem = doc.documentElement.firstElementChild
-    if (!newElem) {
-      alert('No valid element found in the SVG code.')
-      return
+    const newElem = root.firstElementChild
+    canvas.sanitizeSvg(newElem)
+    if (newElem.parentNode !== root || newElem.namespaceURI !== canvas.NS.SVG) {
+      return this.tools.error('Unsupported SVG element.')
     }
+    if (!newElem.id) newElem.id = this.currentElem.id
+    const existing = canvas.getSvgContent().getElementById(newElem.id)
+    if (existing && existing !== this.currentElem) return this.tools.error('This ID is already in use.')
     const { BatchCommand, RemoveElementCommand, InsertElementCommand } = canvas.history
 
     // Use the document context from the canvas to avoid namespace issues
@@ -170,7 +158,7 @@ export class CodeEditorUI {
 
     canvas.undoMgr.addCommandToHistory(batchCmd)
 
-    this.currentElem = importedElem
+    this.currentElem = null
     canvas.selectOnly([importedElem], true)
     this.updateFromSelection()
     canvas.call('changed', [importedElem])

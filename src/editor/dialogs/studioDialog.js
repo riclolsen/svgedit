@@ -28,7 +28,6 @@ export const studioDialog = `<style>
     box-sizing: border-box;
     max-width: 100%;
   }
-  elix-dialog #svg_source_textarea { font: 13px/1.55 monospace; padding: 12px; }
   elix-dialog button { cursor: pointer; padding: 6px 12px; margin: 0 2px; font-weight: 600; background: #283644 !important; }
   elix-dialog button:is([id$="_ok"],[id$="_save"],#copy_save_done) { background: var(--accent) !important; color: #072336; border-color: transparent }
   elix-dialog button:hover { filter: brightness(1.15); }

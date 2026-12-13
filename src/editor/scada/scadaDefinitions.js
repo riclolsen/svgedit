@@ -186,3 +186,27 @@ export const scadaDefinitions = {
     ]
   }
 }
+
+// Chart fields have different meanings from ordinary Set and Open actions.
+export function bindingDefinition (action) {
+  const source = { name: 'src', type: 'tag', label: 'Tag' }
+  if (action.attr === 'set' && action.tag === '#arc') {
+    return {
+      label: 'Ring gauge',
+      fields: [source, { name: 'prompt', type: 'text', label: 'Minimum, maximum, inner radius' }]
+    }
+  }
+  if (action.attr === 'open' && Number(action.istag)) {
+    return {
+      label: 'Trend plot',
+      fields: [
+        source,
+        { name: 'width', type: 'number', label: 'Window (seconds)' },
+        { name: 'y', type: 'number', label: 'Minimum' },
+        { name: 'height', type: 'number', label: 'Range (maximum − minimum)' },
+        ...scadaDefinitions.open.fields.filter(field => field.name === 'istag')
+      ]
+    }
+  }
+  return scadaDefinitions[action.attr]
+}
