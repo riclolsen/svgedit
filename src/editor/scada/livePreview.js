@@ -8,10 +8,10 @@ export function showLivePreview (canvas) {
     <header>
       <strong>Live preview</strong>
       <span role="status">Connecting…</span>
-      <small>Current edits · Commands and scripts disabled</small>
+      <small>Current edits · Scripts isolated · Commands disabled</small>
       <button type="button" title="Close preview (Esc)">Back to editor</button>
     </header>
-    <iframe inert title="Animated SCADA display"></iframe>`
+    <iframe title="Animated SCADA display"></iframe>`
   const frame = dialog.querySelector('iframe')
   const status = dialog.querySelector('[role=status]')
   const snapshot = canvas.getSvgContent().cloneNode(true)
@@ -30,6 +30,7 @@ export function showLivePreview (canvas) {
     status.textContent = event.detail
     status.classList.toggle('live', event.detail === 'Live data')
   })
+  frame.addEventListener('svg-preview-close', () => dialog.close())
   dialog.querySelector('button').onclick = () => dialog.close()
   dialog.onclose = () => {
     clearTimeout(timeout)
