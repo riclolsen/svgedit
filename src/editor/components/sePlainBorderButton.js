@@ -19,7 +19,7 @@ class SePlainBorderButton extends PlainButton {
         <style>
           [part~="button"] {
             background: var(--main-bg-color);
-            border: 1px solid #ccc;
+            border: 0; color: inherit; border-radius: 5px; font: 600 13px system-ui;
           }
         </style>
       `

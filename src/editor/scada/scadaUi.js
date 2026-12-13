@@ -11,68 +11,25 @@ export class ScadaUI {
   }
 
   init () {
-    // Create a floating panel or sidebar
     const div = document.createElement('div')
     div.id = 'scada_panel'
-    div.style.cssText = `
-        position: absolute;
-        right: 10px;
-        top: 60px;
-        width: 360px;
-        background: #f8f8f8;
-        border: 1px solid #aaa;
-        padding: 12px;
-        z-index: 5000;
-        display: none;
-        max-height: 85vh;
-        overflow-y: auto;
-        overflow-x: hidden;
-        box-shadow: 0 8px 16px rgba(0,0,0,0.15);
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        border-radius: 8px;
-    `
-
-    const style = document.createElement('style')
-    style.innerHTML = `
-            #scada_panel input, #scada_panel select, #scada_panel textarea {
-                box-sizing: border-box !important;
-                width: 100% !important;
-                border: 1px solid #ccc;
-                border-radius: 4px;
-                padding: 6px;
-                font-size: 13px;
-            }
-            #scada_panel button {
-                cursor: pointer;
-                border-radius: 4px;
-                transition: background 0.2s;
-            }
-            #scada_panel .scada-row {
-                margin-bottom: 12px;
-            }
-            #scada_panel label {
-                margin-bottom: 4px;
-                color: #555;
-                font-weight: 600;
-            }
-        `
-    document.head.appendChild(style)
-
     div.innerHTML = `
-        <div id="scada_header" title="Drag to move" style="display:flex; justify-content:space-between; align-items: center; margin-bottom:15px; border-bottom:1px solid #ddd; padding-bottom:10px; cursor: move; user-select: none; touch-action: none;">
-            <div style="display: flex; flex-direction: column;">
-                <strong style="font-size: 1.2em; color: #333;">SCADA Animations</strong>
-                <small id="scada_element_id" style="color: #888; font-family: 'Consolas', monospace; margin-top: 2px; font-size: 0.85em;"></small>
-            </div>
-            <button id="scada_close" style="background:none; border:none; cursor:pointer; font-size: 20px; color: #999;">&times;</button>
-        </div>
-        <div id="scada_content"></div>
-    `
-
-    document.body.appendChild(div)
+      <div id="scada_header" title="Drag to detach">
+        <div><h3>Animations</h3><small id="scada_element_id"></small></div>
+        <button id="scada_dock" title="Dock inspector" aria-label="Dock inspector">↙</button>
+        <button id="scada_close" title="Close animations" aria-label="Close animations">×</button>
+      </div>
+      <div id="scada_content"></div>`
+    const dock = document.getElementById('binding_editor') || document.body
+    dock.append(div)
     this.container = div
-
     div.querySelector('#scada_close').onclick = () => this.hide()
+    div.querySelector('#scada_dock').onclick = () => {
+      div.classList.remove('floating')
+      div.removeAttribute('style')
+      dock.append(div)
+      this.updateFromSelection()
+    }
     this.makeDraggable(div, div.querySelector('#scada_header'))
     window.addEventListener('resize', () => this.keepInView())
   }
@@ -111,7 +68,7 @@ export class ScadaUI {
     const minVisible = 40
     x = Math.min(Math.max(x, minVisible - w), window.innerWidth - minVisible)
     y = Math.min(Math.max(y, 0), window.innerHeight - minVisible)
-    panel.style.position = 'fixed'
+    panel.classList.add('floating')
     panel.style.right = 'auto'
     panel.style.left = `${x}px`
     panel.style.top = `${y}px`
@@ -127,15 +84,17 @@ export class ScadaUI {
     if (!this.container) this.init()
     this.container.style.display = 'block'
     this.keepInView()
+    this.dismissed = null
     this.updateFromSelection()
   }
 
   hide () {
+    this.dismissed = this.currentElem
     if (this.container) this.container.style.display = 'none'
   }
 
   updateFromSelection () {
-    if (!this.container || this.container.style.display === 'none') return
+    if (!this.container) return
 
     const selected = this.editor.svgCanvas.getSelectedElements()
     if (!selected || selected.length !== 1 || !selected[0]) {
@@ -144,28 +103,25 @@ export class ScadaUI {
       return
     }
 
+    if (this.dismissed === selected[0]) return
+    this.dismissed = null
     this.currentElem = selected[0]
-
-    // Try standard getAttribute first, then namespaced
-    let label = this.currentElem.getAttribute('inkscape:label')
-    if (!label) {
-      label = this.currentElem.getAttributeNS('http://www.inkscape.org/namespaces/inkscape', 'label')
+    this.container.style.display = 'block'
+    const label = this.currentElem.getAttributeNS('http://www.inkscape.org/namespaces/inkscape', 'label') ||
+      this.currentElem.getAttribute('inkscape:label') || ''
+    this.animations = label.trimStart().startsWith('{') ? parseXSAC(label) : []
+    if (label && (!this.animations.length || this.animations.some(item => typeof item?.attr !== 'string'))) {
+      this.container.querySelector('#scada_element_id').textContent = this.currentElem.id
+      this.container.querySelector('#scada_content').textContent = 'This object already has a non-animation label. Edit its SVG source to preserve it before adding animations.'
+      return
     }
-
-    // console.log('SCADA: selected element', this.currentElem);
-    // console.log('SCADA: inkscape:label', label);
-
-    this.animations = parseXSAC(label)
-    // console.log('SCADA: parsed animations', this.animations);
-
     this.renderForm()
   }
 
   renderEmpty () {
-    const idSpan = this.container.querySelector('#scada_element_id')
-    if (idSpan) idSpan.textContent = ''
-    const content = this.container.querySelector('#scada_content')
-    content.innerHTML = '<p style="color: #888; text-align: center; margin-top: 20px;">Please select exactly one element.</p>'
+    this.dismissed = null
+    this.container.style.display = 'none'
+    this.container.querySelector('#scada_content').replaceChildren()
   }
 
   renderForm () {
@@ -177,21 +133,14 @@ export class ScadaUI {
     const content = this.container.querySelector('#scada_content')
     content.innerHTML = ''
 
-    // Tabs or list of animations
-    // For now, let's just list existing animations and allow adding new ones.
-
     this.animations.forEach((anim, index) => {
       const wrapper = document.createElement('div')
-      wrapper.style.border = '1px solid #ddd'
-      wrapper.style.marginBottom = '5px'
-      wrapper.style.padding = '5px'
-      wrapper.style.backgroundColor = '#fff'
-
+      wrapper.className = 'animation-card'
       const def = scadaDefinitions[anim.attr]
-      const headerLabel = def ? def.label : anim.attr.toUpperCase()
-
       const title = document.createElement('div')
-      title.innerHTML = `<b>${headerLabel}</b> <button class="remove-btn" data-index="${index}" style="float:right;color:red;">x</button>`
+      title.className = 'animation-title'
+      title.innerHTML = `<b></b><button class="remove-btn" aria-label="Remove animation" data-index="${index}">×</button>`
+      title.firstChild.textContent = def?.label || anim.attr.toUpperCase()
       wrapper.appendChild(title)
 
       if (def) {
@@ -200,7 +149,7 @@ export class ScadaUI {
           row.style.marginTop = '4px'
           const label = document.createElement('label')
           const labelStr = field.label || (field.name ? field.name.charAt(0).toUpperCase() + field.name.slice(1) : 'Unknown')
-          label.textContent = labelStr + ': '
+          label.textContent = labelStr
           label.style.fontSize = '0.8em'
           label.style.whiteSpace = 'nowrap'
 
@@ -228,7 +177,7 @@ export class ScadaUI {
             })
           } else if (field.type === 'list') {
             input = document.createElement('div')
-            input.style.border = '1px solid #eee'
+            input.className = 'rule-list'
             input.style.padding = '5px'
             input.style.marginTop = '5px'
 
@@ -239,7 +188,7 @@ export class ScadaUI {
                 const itemRow = document.createElement('div')
                 itemRow.style.display = 'flex'
                 itemRow.style.marginBottom = '4px'
-                itemRow.style.borderBottom = '1px dashed #eee'
+                itemRow.className = 'rule-row'
                 itemRow.style.paddingBottom = '4px'
 
                 // Prepare temporary object for editing
@@ -330,33 +279,21 @@ export class ScadaUI {
 
                     const paletteIcon = document.createElement('div')
                     paletteIcon.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.92 0 1.76-.74 1.76-1.67 0-.44-.19-.85-.49-1.16-.3-.3-.48-.72-.48-1.17 0-.93.75-1.68 1.68-1.68h2.06c4.68 0 8.47-3.79 8.47-8.47C25 5.99 19.17 2 12 2z"/></svg>'
-                    paletteIcon.style.color = '#555'
+                    paletteIcon.style.color = 'var(--muted)'
                     paletteIcon.style.pointerEvents = 'none'
 
                     pickerWrapper.appendChild(paletteIcon)
                     pickerWrapper.appendChild(picker)
 
-                    // Try to sync picker with text if it's a valid hex
-                    if (txt.value.match(/^#[0-9A-Fa-f]{6}$/)) {
-                      picker.value = txt.value
-                    }
-
-                    picker.oninput = (e) => {
-                      const color = e.target.value
-                      const pipeIndex = txt.value.lastIndexOf('|')
-                      if (pipeIndex !== -1) {
-                        // Replace everything after the last pipe
-                        txt.value = txt.value.substring(0, pipeIndex + 1) + color
-                      } else {
-                        // Replace all contents
-                        txt.value = color
-                      }
-                      // Trigger change manually
-                      txt.dispatchEvent(new Event('change'))
-                    }
-
+                    // A trailing pipe means fill only. A leading pipe means stroke only.
+                    const initial = txt.value.split('|').find(Boolean)
+                    if (/^#[0-9a-f]{6}$/i.test(initial)) picker.value = initial
                     picker.onchange = () => {
-                      txt.focus()
+                      const [fill, stroke] = txt.value.split('|')
+                      if (stroke === undefined) txt.value = picker.value
+                      else if (stroke) txt.value = fill + '|' + picker.value
+                      else txt.value = picker.value + '|'
+                      txt.dispatchEvent(new Event('change'))
                     }
 
                     txt.onchange = (e) => {
@@ -381,25 +318,8 @@ export class ScadaUI {
                     iInput.appendChild(txt)
                     iInput.appendChild(pickerWrapper)
 
-                    // We need to return the container, but the loop expects 'iInput' to have .value or similar for shared logic?
-                    // Actually the shared logic below 'iInput.placeholder...' assumes simple input.
-                    // We should probably bypass the shared logic for this composite type or adapt it.
-                    // The current code structure appends iInput at the end of loop.
-                    // We will add the placeholder to 'txt' here.
                     txt.placeholder = ifield.label || ''
                     txt.title = ifield.label || ''
-
-                    // The 'onchange' handler below (lines 234+) overwrites onchange.
-                    // We defined txt.onchange above, but 'iInput' is the DIV.
-                    // The code below adds 'onchange' to iInput.
-                    // We must prevent that or ensure it works.
-                    // The loop continues...
-                    // To avoid the code below breaking or overwriting, we can use a flag or restructure.
-                    // Simpler: Let's assign the text input as 'iInput' for the sake of the shared logic below,
-                    // but we need to append the picker somehow.
-                    // ACTUALLY, the logic below (lines 234-248) attaches onchange to iInput.
-                    // If iInput is a div, onchange won't fire/bubble correctly from children unless we handle it.
-                    // Let's rely on our custom logic above and ensure the code below doesn't mess it up.
                   } else {
                     iInput = document.createElement('input')
                     iInput.type = 'text'
@@ -443,7 +363,8 @@ export class ScadaUI {
                 })
 
                 const removeBtn = document.createElement('button')
-                removeBtn.textContent = 'x'
+                removeBtn.textContent = '×'
+                removeBtn.setAttribute('aria-label', 'Remove rule')
                 removeBtn.style.color = 'red'
                 removeBtn.onclick = () => {
                   items.splice(idx, 1)
@@ -539,6 +460,10 @@ export class ScadaUI {
             }
           }
 
+          if (field.type !== 'list') {
+            input.id = 'animation-' + index + '-' + field.name
+            label.htmlFor = input.id
+          }
           row.appendChild(label)
           row.appendChild(field.type === 'tag' ? makeTagField(input) : input)
           wrapper.appendChild(row)
@@ -547,6 +472,33 @@ export class ScadaUI {
         wrapper.appendChild(document.createTextNode(`Unknown attribute: ${anim.attr}`))
       }
 
+      // WebSAGE reads the display format from the text itself. Keep rich text intact.
+      if (anim.attr === 'get' && this.currentElem.localName === 'text') {
+        const text = this.currentElem
+        const target = text.children.length === 0 ? text : text.children.length === 1 && text.firstElementChild.localName === 'tspan' ? text.firstElementChild : null
+        if (target && !target.children.length) {
+          const format = document.createElement('input')
+          format.type = 'text'
+          format.value = target.textContent
+          format.placeholder = '%5.1f or OFF|ON|FAILED'
+          const label = document.createElement('label')
+          label.textContent = 'Display format'
+          label.append(format)
+          wrapper.append(label)
+          format.onchange = () => {
+            const old = target.textContent
+            if (!format.value.trim() || old === format.value) {
+              format.value = old
+              return
+            }
+            target.textContent = format.value
+            const c = this.editor.svgCanvas
+            c.addCommandToHistory(new c.history.ChangeElementCommand(target, { '#text': old }, 'Display format'))
+            c.call('changed', [text])
+            c.selectOnly([text], true)
+          }
+        }
+      }
       content.appendChild(wrapper)
     })
 
@@ -599,12 +551,11 @@ export class ScadaUI {
     })
 
     const addBtn = document.createElement('button')
-    addBtn.textContent = 'Add Animation'
+    addBtn.textContent = '+ Add animation'
+    addBtn.className = 'primary'
+    typeSelect.setAttribute('aria-label', 'Animation type')
     addBtn.style.whiteSpace = 'nowrap'
     addBtn.style.padding = '8px 12px'
-    addBtn.style.background = '#e1f5fe'
-    addBtn.style.border = '1px solid #03a9f4'
-    addBtn.style.color = '#01579b'
     addBtn.style.fontWeight = '600'
 
     if (!hasOptions) {
@@ -673,13 +624,15 @@ export class ScadaUI {
   save () {
     if (!this.currentElem) return
     const str = serializeXSAC(this.animations)
-    this.currentElem.setAttribute('inkscape:label', str)
-    // Notify editor of change to allow undo/persist
-    // SVG-Edit typically uses 'addToHistory' or setAttribute through its API.
-    // However setAttribute on DOM element directly works but might bypass undo stack.
-    // Better: this.editor.svgCanvas.changeSelectedAttribute('inkscape:label', str);
-    if (typeof this.editor.svgCanvas.changeSelectedAttribute === 'function') {
-      this.editor.svgCanvas.changeSelectedAttribute('inkscape:label', str)
-    }
+    const canvas = this.editor.svgCanvas
+    const ns = 'http://www.inkscape.org/namespaces/inkscape'
+    const previous = this.currentElem.getAttributeNS(ns, 'label')
+    if (str === previous) return
+    if (str) this.currentElem.setAttributeNS(ns, 'inkscape:label', str)
+    else this.currentElem.removeAttributeNS(ns, 'label')
+    canvas.addCommandToHistory(new canvas.history.ChangeElementCommand(
+      this.currentElem, { 'inkscape:label': previous }, 'SCADA animation'
+    ))
+    canvas.call('changed', [this.currentElem])
   }
 }

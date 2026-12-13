@@ -2,10 +2,11 @@ import SvgCanvas from '@svgedit/svgcanvas'
 /* globals svgEditor */
 import imagePropertiesDialogHTML from './imagePropertiesDialog.html'
 
-const { isValidUnit } = SvgCanvas
+import { studioDialog } from './studioDialog.js'
 
+const { isValidUnit } = SvgCanvas
 const template = document.createElement('template')
-template.innerHTML = imagePropertiesDialogHTML
+template.innerHTML = imagePropertiesDialogHTML + studioDialog
 /**
  * @class SeImgPropDialog
  */

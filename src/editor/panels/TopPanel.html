@@ -1,7 +1,4 @@
 <div id="tools_top">
-  <div id="title_panel">
-    <p>untitled.svg</p>
-  </div> <!-- title panel -->
   <div id="editor_panel">
     <div class="tool_sep"></div>
     <se-button id="tool_source" title="tools.tool_source" shortcut="U" src="source.svg"></se-button>
@@ -32,6 +29,43 @@
     <se-button id="tool_flip_h" title="tools.flip_horizontal" src="flip_horizontal.svg"></se-button>
     <se-button id="tool_flip_v" title="tools.flip_vertical" src="flip_vertical.svg"></se-button>
   </div>
+  <!-- Buttons when multiple elements are selected -->
+  <div class="multiselected_panel">
+    <div class="tool_sep"></div>
+    <se-button id="tool_clone_multi" title="tools.clone" shortcut="C" src="clone.svg"></se-button>
+    <se-button id="tool_delete_multi" title="tools.del" shortcut="Delete/Backspace" src="delete.svg"></se-button>
+  </div>
+  <div class="multiselected_panel">
+    <div class="tool_sep"></div>
+    <se-button id="tool_group_elements" title="tools.group_elements" shortcut="G" src="group_elements.svg">
+    </se-button>
+    <se-button id="tool_make_link_multi" title="tools.make_link" src="globe_link.svg"></se-button>
+    <se-button id="tool_align_left" title="tools.align_left" src="align_left.svg"></se-button>
+    <se-button id="tool_align_center" title="tools.align_center" src="align_center.svg"></se-button>
+    <se-button id="tool_align_right" title="tools.align_right" src="align_right.svg"></se-button>
+    <se-button id="tool_align_top" title="tools.align_top" src="align_top.svg"></se-button>
+    <se-button id="tool_align_middle" title="tools.align_middle" src="align_middle.svg"></se-button>
+    <se-button id="tool_align_bottom" title="tools.align_bottom" src="align_bottom.svg"></se-button>
+    <se-button id="tool_align_distrib_horiz" title="tools.align_distrib_horiz"
+      src="align_distrib_horiz.svg"></se-button>
+    <se-button id="tool_align_distrib_verti" title="tools.align_distrib_verti"
+      src="align_distrib_verti.svg"></se-button>
+    <se-select id="tool_align_relative" label="tools.relativeTo"
+      options="tools.selected_objects,tools.largest_object,tools.smallest_object,tools.page"
+      values="selected::largest::smallest::page">
+      </se-list-item>
+    </se-select>
+  </div> <!-- multiselected_panel -->
+  <div id="field_strip">
+  <button data-pan="-1" aria-label="Previous properties">‹</button>
+  <div id="object_fields">
+    <div id="studio_context">
+      <label><input type="checkbox" id="studio_snap">Snap to grid</label>
+      <span><kbd>Shift</kbd> Multi-select</span>
+      <span><kbd>Space</kbd> Pan</span>
+      <span><kbd>Alt</kbd> + wheel to zoom</span>
+      <output id="studio_pointer"></output>
+    </div>
   <div class="selected_panel">
     <div class="tool_sep"></div>
     <se-input id="elem_id" data-attr="id" size="10" label="properties.id_label" title="properties.id"></se-input>
@@ -69,33 +103,6 @@
       title="properties.pos_y">
     </se-spin-input>
   </div>
-  <!-- Buttons when multiple elements are selected -->
-  <div class="multiselected_panel">
-    <div class="tool_sep"></div>
-    <se-button id="tool_clone_multi" title="tools.clone" shortcut="C" src="clone.svg"></se-button>
-    <se-button id="tool_delete_multi" title="tools.del" shortcut="Delete/Backspace" src="delete.svg"></se-button>
-  </div>
-  <div class="multiselected_panel">
-    <div class="tool_sep"></div>
-    <se-button id="tool_group_elements" title="tools.group_elements" shortcut="G" src="group_elements.svg">
-    </se-button>
-    <se-button id="tool_make_link_multi" title="tools.make_link" src="globe_link.svg"></se-button>
-    <se-button id="tool_align_left" title="tools.align_left" src="align_left.svg"></se-button>
-    <se-button id="tool_align_center" title="tools.align_center" src="align_center.svg"></se-button>
-    <se-button id="tool_align_right" title="tools.align_right" src="align_right.svg"></se-button>
-    <se-button id="tool_align_top" title="tools.align_top" src="align_top.svg"></se-button>
-    <se-button id="tool_align_middle" title="tools.align_middle" src="align_middle.svg"></se-button>
-    <se-button id="tool_align_bottom" title="tools.align_bottom" src="align_bottom.svg"></se-button>
-    <se-button id="tool_align_distrib_horiz" title="tools.align_distrib_horiz"
-      src="align_distrib_horiz.svg"></se-button>
-    <se-button id="tool_align_distrib_verti" title="tools.align_distrib_verti"
-      src="align_distrib_verti.svg"></se-button>
-    <se-select id="tool_align_relative" label="tools.relativeTo"
-      options="tools.selected_objects,tools.largest_object,tools.smallest_object,tools.page"
-      values="selected::largest::smallest::page">
-      </se-list-item>
-    </se-select>
-  </div> <!-- multiselected_panel -->
   <div class="rect_panel">
     <se-spin-input id="rect_width" data-attr="width" size="4" label="properties.w_label"
       title="properties.rect_width"></se-spin-input>
@@ -221,5 +228,13 @@
     <se-button id="tool_openclose_path" title="tools.openclose_path" src="tool_openclose_path.svg"></se-button>
     <se-button id="tool_add_subpath" title="tools.add_subpath" src="tool_add_subpath.svg"></se-button>
   </div> <!-- path_node_panel -->
+  </div>
+  <button data-pan="1" aria-label="Next properties">›</button>
+  </div>
   <div id="cur_context_panel"></div>
+  <div id="studio_info">
+    <button id="studio_fit" title="Fit canvas"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M7 8h10v8H7z"/></svg>Fit</button>
+    <button data-command="tool_docprops" title="Document dimensions"></button>
+    <button id="studio_layer" title="Show layers"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span></span></button>
+  </div>
 </div>

@@ -2,8 +2,9 @@
 import './se-elix/define/NumberSpinBox.js'
 
 import exportDialogHTML from './exportDialog.html'
+import { studioDialog } from './studioDialog.js'
 const template = document.createElement('template')
-template.innerHTML = exportDialogHTML
+template.innerHTML = exportDialogHTML + studioDialog
 /**
  * @class SeExportDialog
  */

@@ -49,15 +49,21 @@ const palette = [
 const template = document.createElement('template')
 template.innerHTML = `
   <style>
+  :host { color-scheme: dark; color: var(--text-color) }
+  input, select, elix-input, elix-number-spin-box, button { color: inherit; font: 12px var(--studio-font) }
+  img:not([alt="No color"]) { filter: grayscale(1) brightness(1.5) }
+
   .square {
     height: 15px;
     width: 15px;
     float: left;
+    border-radius: 3px;
+    margin-right: 2px;
   }
   #palette_holder {
     overflow: hidden;
     padding: 4px;
-    background: #f0f0f0;
+    background: transparent;
     border-radius: 3px;
     z-index: 2;
   }
@@ -92,7 +98,7 @@ template.innerHTML = `
   #palette_popup {
     padding: 4px;
     margin-left: 24px;
-    background: white;
+    background: var(--main-bg-color);
     min-width: 180px;
     max-width: 360px;
     min-height: 14px;

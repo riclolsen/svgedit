@@ -1,45 +1,25 @@
 /* globals svgEditor */
+import { toolIcon } from './toolIcons.js'
 import { t } from '../locale.js'
 const template = document.createElement('template')
 template.innerHTML = `
   <style>
-  @keyframes btnHover {
-    from {
-      background-color: var(--main-bg-color);
-    }
-
-    to {
-      background-color: var(--icon-bg-color-hover);
-    }
-  }
-  :host(:hover) :not(.disabled)
-  {
-    animation: btnHover 0.2s forwards;
-  }
-  div
-  {
-    height: 24px;
-    width: 24px;
-    margin: 4px 1px 4px;
-    padding: 3px;
-    background-color: var(--icon-bg-color);
+  div {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    margin: 3px auto;
     cursor: pointer;
-    border-radius: 3px;
+    border-radius: 6px;
+    transition: background .12s;
   }
-  .small {
-    width: 14px;
-    height: 14px;
-    padding: 1px;
-    border-radius: 1px;
-  }
-  img {
-    border: none;
-    width: 100%;
-    height: 100%;
-  }
-  .pressed {
-    background-color: var(--icon-bg-color-hover);
-  }
+  :host(:hover) div:not(.disabled) { background: var(--icon-bg-color-hover) }
+  img { width: 20px; height: 20px; filter: grayscale(1) brightness(1.2) }
+  .small { width: 26px; height: 26px }
+  .small img { width: 17px; height: 17px }
+  div.pressed { background: #214754; box-shadow: inset 0 0 0 1px #326372 }
+  .pressed img { filter: brightness(0) saturate(100%) invert(81%) sepia(50%) saturate(688%) hue-rotate(143deg) }
   .disabled {
     opacity: 0.3;
     cursor: default;
@@ -95,11 +75,7 @@ export class ToolButton extends HTMLElement {
         this.$div.style = newValue
         break
       case 'src':
-        if (newValue.indexOf('data:') !== -1) {
-          this.$img.setAttribute('src', newValue)
-        } else {
-          this.$img.setAttribute('src', this.imgPath + '/' + newValue)
-        }
+        this.$img.src = toolIcon(this.id, newValue, this.imgPath)
         break
       case 'pressed':
         if (newValue === null) {
@@ -223,6 +199,16 @@ export class ToolButton extends HTMLElement {
    * @returns {void}
    */
   connectedCallback () {
+    this.tabIndex = 0
+    this.onmousedown = e => e.preventDefault()
+    this.setAttribute('role', 'button')
+    this.setAttribute('aria-label', this.$div.title)
+    this.onkeydown = event => {
+      if (!this.disabled && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault()
+        this.click()
+      }
+    }
     // capture shortcuts
     const shortcut = this.getAttribute('shortcut')
     if (shortcut) {

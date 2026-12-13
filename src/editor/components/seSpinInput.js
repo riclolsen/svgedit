@@ -5,6 +5,10 @@ import { t } from '../locale.js'
 const template = document.createElement('template')
 template.innerHTML = `
   <style>
+  :host { color-scheme: dark; color: var(--text-color) }
+  input, select, elix-input, elix-number-spin-box, button { color: inherit; font: 12px var(--studio-font) }
+  img:not([alt="No color"]) { filter: grayscale(1) brightness(1.5) }
+
   div {
     height: 24px;
     margin: 5px 1px;

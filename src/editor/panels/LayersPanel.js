@@ -69,10 +69,17 @@ class LayersPanel {
     $id('se-cmenu-layers-more').addEventListener('change', this.lmenuFunc.bind(this))
     $id('se-cmenu-layers-list').addEventListener('change', (e) => { this.lmenuFunc(e) })
     $click($id('sidepanel_handle'), () => this.toggleSidePanel())
+    $id('sidepanel_handle').onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        this.toggleSidePanel()
+      }
+    }
     this.toggleSidePanel(this.editor.configObj.curConfig.showlayers)
   }
 
   toggleSidePanel (displayFlag) {
+    if ($id('tool_scada').hidden) displayFlag = true
     if (displayFlag === undefined) {
       this.editor.$svgEditor.classList.toggle('open')
     } else if (displayFlag) {
@@ -210,6 +217,7 @@ class LayersPanel {
     destinations.replaceChildren()
     const drawing = this.editor.svgCanvas.getCurrentDrawing()
     const currentLayerName = drawing.getCurrentLayerName()
+    $id('studio_layer').querySelector('span').textContent = currentLayerName
     let layer = this.editor.svgCanvas.getCurrentDrawing().getNumLayers()
     // we get the layers in the reverse z-order (the layer rendered on top is listed first)
     while (layer--) {
@@ -264,6 +272,7 @@ class LayersPanel {
         })
         evt.currentTarget.parentNode.classList.add('layersel')
         self.editor.svgCanvas.setCurrentLayer(evt.currentTarget.textContent)
+        $id('studio_layer').querySelector('span').textContent = evt.currentTarget.textContent
         // run extension when different layer is selected from listener
         self.editor.svgCanvas.runExtensions(
           'layersChanged'
@@ -286,14 +295,6 @@ class LayersPanel {
       })
     })
 
-    // if there were too few rows, let's add a few to make it not so lonely
-    let num = 5 - $id('layerlist').querySelectorAll('tr.layer').length
-    while (num-- > 0) {
-      // TODO: there must a better way to do this
-      const tlayer = document.createElement('tr')
-      tlayer.innerHTML = '<td style="color:white">_</td><td></td><td></td>'
-      layerlist.append(tlayer)
-    }
     // run extension when layer panel is populated
     self.editor.svgCanvas.runExtensions(
       'layersChanged'

@@ -64,7 +64,12 @@ class Editor extends EditorStartup {
     this.customExportPDF = false
     this.configObj = new ConfigObj(this)
     this.configObj.pref = this.configObj.pref.bind(this.configObj)
-    this.setConfig = this.configObj.setConfig.bind(this.configObj)
+    this.setConfig = (...args) => {
+      const result = this.configObj.setConfig(...args)
+      const snap = this.$svgEditor?.querySelector('#studio_snap')
+      if (snap) snap.checked = this.configObj.curConfig.gridSnapping
+      return result
+    }
     this.callbacks = []
     this.curContext = null
     this.exportWindowName = null
@@ -559,6 +564,8 @@ class Editor extends EditorStartup {
     let h = parseFloat(
       getComputedStyle(workarea, null).height.replace('px', '')
     )
+    const dimensions = $id('studio_info')?.querySelector('[data-command]')
+    if (dimensions) dimensions.textContent = this.svgCanvas.contentW + ' × ' + this.svgCanvas.contentH + ' px'
     const wOrig = w
     const hOrig = h
     const oldCtr = {
@@ -669,6 +676,11 @@ class Editor extends EditorStartup {
       this.leftPanel.clickSelect()
     }
     const isNode = mode === 'pathedit'
+    const fields = $id('object_fields')
+    if (fields) {
+      fields.classList.toggle('has-selection', Boolean(elems[0]) || isNode)
+      if (!elems[0]) fields.scrollLeft = 0
+    }
     // if this.elems[1] is present, then we have more than one element
     this.selectedElement = elems.length === 1 || !elems[1] ? elems[0] : null
     this.multiselected = elems.length >= 2 && !!elems[1]

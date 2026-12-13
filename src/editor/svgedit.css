@@ -1,50 +1,32 @@
 :root {
-  --main-bg-color: #72797A;
-  --text-color: #000000;
-  --border-color: #808080;
-  --canvas-bg-color: #B2B2B2;
-  --link-color: #19c;
-  --ruler-color: #B2B2B2;
-  --icon-bg-color: #72797A;
-  --icon-bg-color-hover: #2B3C45;
-  --input-color: #B2B2B2;
+  --main-bg-color: #1c2531;
+  --text-color: #e6eef6;
+  --border-color: #344250;
+  --canvas-bg-color: #101720;
+  --ruler-color: #202c39;
+  --icon-bg-color: #1c2531;
+  --icon-bg-color-hover: #304557;
+  --input-color: #111b26;
+  --top-toolbar-min-height: 44px;
+  --link-color: #56d9ea;
   --orange-color: #f9bc01;
   --global-se-spin-input-width: 82px;
-  --top-toolbar-min-height: 80px;
+  --accent: #56d9ea;
+  --muted: #9caec1;
+  --panel: #18222e;
+  --studio-font: "Segoe UI", Roboto, system-ui, sans-serif;
 }
-
 .svg_editor * {
   transform-origin: 0 0;
 }
 
 .svg_editor {
   display: grid;
-  grid-template-rows: minmax(var(--top-toolbar-min-height), auto) 15px 1fr 40px;
-  grid-template-columns: 40px 15px 50px 1fr 15px;
-  grid-template-areas:
-    "main main   main top top"
-    "left corner rulerX rulerX side"
-    "left rulerY workarea workarea side"
-    "left bottom bottom bottom bottom";
-  font-size: 8pt;
   background: var(--main-bg-color);
-  font-family: Verdana, Helvetica, Arial;
   color: var(--text-color);
   user-select: text;
   width: 100%;
   height: 100%;
-}
-
-#title_panel>p {
-  color: white;
-  padding-left: 5px;
-  padding-right: 3px;
-  font-weight: bold;
-}
-
-/* class to open the right panel */
-.svg_editor.open {
-  grid-template-columns: 34px 15px 50px 1fr 220px;
 }
 
 #svgroot {
@@ -73,15 +55,6 @@
 
 #sidepanels {
   grid-area: side;
-}
-
-#sidepanel_handle {
-  writing-mode: vertical-rl;
-  text-orientation: upright;
-  color: white;
-  position: absolute;
-  cursor: pointer;
-  top: 50%;
 }
 
 .svg_editor:not(.open) #sidepanel_content {
@@ -416,9 +389,11 @@ hr {
   overflow: auto;
   padding-left: 5px;
   font-size: 12px;
-  background: rgba(0, 0, 0, 0.8);
+  background: var(--panel);
   color: #ccc;
 }
+
+#tools_top #cur_context_panel:empty { display: none }
 
 #cur_context_panel a {
   float: none;
@@ -636,4 +611,303 @@ ul li.current {
 
 .dropdown li.tool_button {
   width: 24px;
+}
+
+/* JSON-SCADA display editor. Keep UI styles outside the drawing tree. */
+.svg_editor, .svg_editor.open {
+  --inspector: clamp(290px, 23vw, 364px);
+  grid-template-columns: 52px 15px minmax(0,1fr) var(--inspector);
+  grid-template-rows: 54px 80px 15px minmax(0,1fr) 44px;
+  grid-template-areas:
+    "bar bar bar bar"
+    "main main top side"
+    "left corner rulerX side"
+    "left rulerY workarea side"
+    "bottom bottom bottom bottom";
+  font: 13px var(--studio-font);
+  overflow: hidden;
+}
+.svg_editor.inspector-hidden { --inspector: 0px }
+.inspector-hidden #sidepanels { display: none }
+#studio_bar, #studio_info, #inspector_tabs, .studio-brand, #title_panel, #studio_bar nav,
+#scada_header, .animation-title, .widget-actions, .binding-filter, #sidepanel_handle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#studio_bar {
+  grid-area: bar;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  padding: 0 16px 0 12px;
+  background: #141d28;
+  border-bottom: 1px solid var(--border-color);
+}
+#studio_bar svg, #studio_info svg, #inspector_tabs svg, #scada_workspace svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.studio-brand { white-space: nowrap; font-size: 16px }
+#studio_bar .studio-brand svg {
+  width: 23px;
+  height: 23px;
+  padding: 4px;
+  border-radius: 9px;
+  color: #072336;
+  background: var(--accent);
+}
+.studio-brand span {
+  font-size: 13px;
+  color: #beccdb;
+  padding-left: 14px;
+  margin-left: 6px;
+  border-left: 1px solid #405063;
+}
+#title_panel { color: var(--muted); min-width: 0 }
+#title_panel > p, #studio_layer span {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+  max-width: 25vw;
+}
+#studio_bar nav { justify-content: flex-end }
+#studio_bar [data-command] { white-space: nowrap }
+:is(#studio_bar,#studio_info,#scada_workspace,#inspector_tabs,#scada_panel) button, #sidepanel_handle {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 7px 12px;
+  background: var(--main-bg-color);
+  color: var(--text-color);
+  font: 500 13px var(--studio-font);
+  cursor: pointer;
+}
+#studio_bar button:hover, #studio_info button:hover, #scada_workspace button:hover, #scada_panel button:hover {
+  background: #2a3949;
+  border-color: #506378;
+}
+#studio_bar .primary, #scada_workspace .primary, #scada_panel .primary {
+  color: #092735;
+  font-weight: 650;
+  background: var(--accent);
+  border-color: transparent;
+}
+#studio_bar .primary:hover, #scada_workspace .primary:hover { background: #83e8f4 }
+#studio_bar #studio_toggle { padding: 7px; background: transparent; border: none; margin-left: 4px }
+#studio_toggle[aria-expanded=true] svg { color: var(--accent) }
+#main_button { align-self: center; justify-self: center; height: auto; padding: 0; font-size: 13px }
+#tools_top { align-content: center; align-items: center; padding-right: 8px; min-width: 0 }
+#tools_top > * { align-items: center }
+#tools_top .tool_sep { border-left: 1px solid #3b4857; height: 22px; margin: 0 6px }
+#history_panel { order: -1 }
+#tools_top #studio_info { margin-left: auto; gap: 4px }
+#studio_info button { background: transparent; color: #b8c8d9; border: 0; font-size: 12px; padding: 7px }
+#studio_layer span { max-width: 120px }
+#studio_info svg { color: var(--accent); width: 16px }
+#tools_left { width: 100%; padding-top: 7px; box-sizing: border-box; text-align: center }
+#tools_left > * { display: block; width: 36px; margin: auto }
+#tools_left > :is(#tool_fhpath,#tool_text,#tool_eyedropper) { border-top: 1px solid var(--border-color); margin-top: 6px; padding-top: 6px }
+#workarea { border: 0; scrollbar-width: thin; scrollbar-color: #445464 #15202a; background: var(--canvas-bg-color) }
+#svgcanvas { background-image: radial-gradient(#243242 0.8px,transparent 1px); background-size: 16px 16px }
+#canvasBackground { filter: drop-shadow(0 4px 10px #05090e66) }
+.svg_editor :is(#ruler_x,#ruler_y,#ruler_corner) { color: var(--border-color); border-color: var(--border-color) }
+#ruler_x canvas, #ruler_y canvas { filter: invert(1); opacity: .64 }
+#tools_bottom { padding: 0 10px; gap: 4px; border-top: 1px solid var(--border-color); background: var(--panel) }
+#tools_bottom > * { flex-shrink: 0 }
+#tools_bottom #palette { margin-right: 0; min-width: 50px; flex-shrink: 1 }
+#sidepanels {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-left: 1px solid var(--border-color);
+}
+#inspector_tabs { height: 44px; flex-shrink: 0; border-bottom: 1px solid var(--border-color); gap: 0 }
+#inspector_tabs > :is(button,#sidepanel_handle) {
+  flex: 1;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  position: static;
+  writing-mode: horizontal-tb;
+  box-sizing: border-box;
+  font-weight: 600;
+}
+#inspector_tabs > [hidden], .open #scada_workspace, .inspector-hidden #sidepanels { display: none }
+#scada_workspace, #sidepanel_content, #scada_panel {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #445464 transparent;
+  color-scheme: dark;
+}
+#scada_workspace section, #scada_panel, #layerpanel { padding: 18px 16px; border-bottom: 1px solid var(--border-color) }
+#scada_workspace h3, #layersLabel {
+  font: 650 13px var(--studio-font);
+  color: #e4edf5;
+  margin: 0 0 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.widget-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px }
+#widget_library .widget-grid button {
+  flex-direction: column;
+  padding: 12px 4px 10px;
+  background: #202d3b;
+  color: #d5dfeb;
+  font-size: 12px;
+  border-radius: 8px;
+}
+#widget_library .widget-grid button:is(:hover,[aria-pressed=true]) { border-color: var(--accent); background: #233c49 }
+.widget-grid span { height: 32px; display: grid; place-items: center }
+.widget-grid strong { color: #63d9ee; font: 600 21px ui-monospace, monospace; letter-spacing: -1px }
+.widget-grid em { color: #c3b3ff; border: 1px solid #8e7adb; background: #363754; padding: 2px 10px; font: 650 12px monospace; border-radius: 4px }
+.widget-grid .lamp { background: #47d6a1; border-radius: 50%; height: 16px; width: 16px; box-shadow: 0 0 0 4px #47d6a126, 0 0 0 5px #47d6a15c }
+.widget-grid .level { width: 14px; height: 29px; border: 1px solid #80aeff; border-radius: 3px; background: linear-gradient(0deg,#71a6ff 63%,transparent 63%); background-clip: content-box; padding: 2px; box-sizing: border-box }
+#widget_form { margin-top: 14px }
+.widget-actions { justify-content: flex-end; margin-top: 10px }
+#binding_count { background: #2d3c4e; color: #c2d2e2; border-radius: 10px; padding: 1px 7px; font-size: 11px }
+#scada_workspace :is(input:not([type=checkbox]),select,textarea) {
+  min-width: 0;
+  width: 100%;
+  background: #111b26;
+  border: 1px solid #384a5c;
+  border-radius: 5px;
+  color: #ebf3fb;
+  padding: 8px;
+  box-sizing: border-box;
+  font: 13px var(--studio-font);
+}
+#scada_workspace :focus-visible, #studio_bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+#scada_workspace .binding-filter { position: relative }
+#scada_workspace .binding-filter input { padding-left: 32px }
+.binding-filter svg { position: absolute; left: 9px; color: var(--muted) }
+#scada_workspace input::placeholder { color: #8497ab }
+#scada_workspace #binding_browser { border-bottom: none }
+#binding_results { margin-top: 12px; color: var(--muted); overflow-wrap: anywhere }
+.binding-empty { text-align: center; padding: 26px 6px 6px }
+#binding_results .binding-empty svg { height: 28px; width: 28px; margin: 0 auto 10px; display: block; color: #7d91a7 }
+.binding-empty b { color: #c5d2e0; font-weight: 600 }
+.binding-empty p { font-size: 12px; line-height: 1.6; margin: 6px auto; max-width: 220px }
+#binding_results button { display: block; width: 100%; text-align: left; padding: 10px 6px; background: transparent; border: 0; border-bottom: 1px solid var(--border-color); border-radius: 0 }
+#binding_results button:hover { background: #253849 }
+.binding-item b { font: 600 12px monospace; color: var(--accent) }
+.binding-item small { display: block; color: var(--muted); margin-top: 5px }
+#binding_notice:not(:empty) { position: sticky; bottom: 0; background: #42351f; padding: 12px; color: #fcd78e; margin: 0 }
+#scada_header { cursor: grab; touch-action: none; margin-bottom: 12px; overflow-wrap: anywhere }
+#scada_header > div { margin-right: auto }
+#scada_header h3 { margin-bottom: 3px }
+#scada_element_id { color: var(--muted); font: 12px monospace }
+#scada_header button, #scada_panel .remove-btn { background: none; border: 0; font-size: 20px; padding: 1px 6px; color: var(--muted) }
+#scada_panel .remove-btn:hover { color: #fd9494 }
+#scada_panel:not(.floating) #scada_dock { display: none }
+#scada_panel.floating { position: fixed; width: min(390px,85vw); max-height: 76vh; background: var(--panel); box-shadow: 0 12px 48px #0007; z-index: 5000; border: 1px solid #445464; border-radius: 9px }
+.animation-card { border: 1px solid var(--border-color); padding: 10px; border-radius: 7px; margin-bottom: 12px; background: #1f2b39 }
+.animation-title { justify-content: space-between; color: var(--accent) }
+#scada_workspace label { display: block; font-size: 12px !important; color: #beccdb; margin: 7px 0 5px }
+#scada_workspace .scada-tag-field { gap: 5px }
+#scada_workspace .scada-tag-browse { padding: 6px 9px; color: var(--accent) }
+#scada_workspace button:disabled { opacity: .45; cursor: default }
+#scada_workspace .rule-row { display: grid !important; grid-template-columns: 1fr 1.6fr auto; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--border-color) }
+#scada_workspace .rule-row > div:first-child { grid-column: 1 / -1 }
+#scada_workspace .rule-row > div:only-of-type { grid-column: 1 / -2 }
+#scada_workspace .rule-row button { padding: 4px }
+#layerbuttons, #layerlist { width: 100%; box-sizing: border-box; background: transparent }
+#layerbuttons { justify-content: flex-start; gap: 8px; height: 34px; margin-bottom: 6px }
+#layerlist { margin: 0 0 12px; border: 0 }
+#layerlist tr.layer { background: transparent; border-bottom: 1px solid var(--border-color) }
+#layerlist tr.layersel { background: #203e4b; color: var(--accent); border: none }
+#layerlist td { height: 36px; padding: 0 5px }
+#layerlist td.layername { overflow-wrap: anywhere }
+#layerlist td.layername:hover { color: var(--accent) }
+#layerlist td:nth-child(2) { width: 22px }
+#layerlist .layervis img { filter: grayscale(1) brightness(2) }
+#layerlist .layerlock { filter: grayscale(1); opacity: .8 }
+#layerlist .layerlock:disabled { opacity: .4 }
+@media (max-width: 1000px) {
+  .studio-brand span, #studio_layer, #studio_info #studio_layer { display: none }
+}
+@media (max-width: 849px) {
+  .svg_editor, .svg_editor.open { --inspector: 0px; grid-template-columns: 44px 15px minmax(0,1fr) 0 }
+  #sidepanels { position: absolute; right: 0; top: 54px; bottom: 44px; z-index: 20; width: min(340px,90vw); box-shadow: -8px 0 24px #0004 }
+  #studio_bar nav button span, #tools_top #studio_info [data-command] { display: none }
+  #studio_bar { padding: 0 6px }
+  #studio_bar nav button { padding: 7px }
+  #studio_bar nav { gap: 4px }
+  .studio-brand b { font-size: 13px }
+}
+@media (max-width: 540px) {
+  #title_panel, #tools_top #studio_info { display: none }
+  #studio_bar { grid-template-columns: 1fr auto }
+  #tools_top { overflow: auto }
+}
+#inspector_tabs #tool_scada:not([hidden]):hover, #inspector_tabs #sidepanel_handle:hover { background: #263747 }
+.svg_editor.open #inspector_tabs #sidepanel_handle, .svg_editor:not(.open) #inspector_tabs #tool_scada {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: #56d9ea0c;
+}
+#tools_top #object_fields {
+  order: 10;
+  flex: 0 0 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #536477 transparent;
+}
+#object_fields > div { display: flex; align-items: center; flex-shrink: 0; gap: 4px }
+#object_fields > div > * { flex-shrink: 0 }
+#object_fields input, #object_fields select { color-scheme: dark; color: var(--text-color) }
+#main_button { align-self: start; margin-top: 8px }
+#scada_workspace .rule-row > button { color: #ffa0a0 !important }
+/* Keep the pointer and document aligned when a selection changes. */
+#tools_top {
+  display: flex;
+  align-content: flex-start;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #516579 transparent;
+}
+#tools_top > :not(#field_strip) { flex-wrap: nowrap; height: 38px; flex-shrink: 0 }
+#tools_top #field_strip {
+  order: 10;
+  flex: 0 0 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  height: 40px;
+  border-top: 1px solid #303e4c;
+}
+#tools_top #object_fields { display: flex; align-items: center; flex: 1; order: 0; scrollbar-width: none }
+#field_strip button[data-pan] { display: none; background: transparent; border: 0; color: var(--accent); font-size: 22px; cursor: pointer }
+#field_strip.overflowing button[data-pan] { display: block }
+#object_fields #studio_context { width: 100%; font-size: 12px; gap: 20px; color: var(--muted); white-space: nowrap }
+#studio_context label { display: flex; gap: 6px; align-items: center; color: var(--text-color); cursor: pointer }
+#studio_snap { accent-color: var(--accent) }
+#studio_context kbd { padding: 1px 5px; margin-right: 4px; border-radius: 4px; font: 11px var(--studio-font); color: #c9d5e1; background: #273544; border: 1px solid #415064 }
+#studio_pointer { margin-left: auto; font: 11px monospace; white-space: pre; padding-right: 8px }
+#object_fields.has-selection #studio_context { display: none }
+#object_fields .text_panel se-select { margin-bottom: 7px }
+#tools_top #studio_info { order: 1 }
+@media (max-width: 1100px) {
+  #studio_context span:last-of-type { display: none }
+}
+@media (max-width: 940px) {
+  #studio_context span { display: none }
 }

@@ -1,7 +1,8 @@
 /* globals svgEditor */
 import editorPreferencesDialog from './editorPreferencesDialog.html'
+import { studioDialog } from './studioDialog.js'
 const template = document.createElement('template')
-template.innerHTML = editorPreferencesDialog
+template.innerHTML = editorPreferencesDialog + studioDialog
 /**
  * @class SeEditPrefsDialog
  */

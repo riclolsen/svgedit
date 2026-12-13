@@ -34,65 +34,71 @@ function addStyles () {
     .scada-tag-field { display: flex; gap: 2px; width: 100%; }
     .scada-tag-field input { flex: 1; min-width: 0; width: auto !important; }
     .scada-tag-field .scada-tag-browse {
-      flex-shrink: 0; padding: 0 6px; border: 1px solid #ccc; background: #fff; color: #555;
+      flex-shrink: 0; padding: 0 6px; border: 1px solid var(--border-color); background: var(--input-color); color: var(--text-color);
       display: flex; align-items: center; justify-content: center;
     }
-    .scada-tag-field .scada-tag-browse:hover { background: #e1f5fe; border-color: #03a9f4; }
+    .scada-tag-field .scada-tag-browse:hover { background: #254552; border-color: var(--accent); }
     .scada-tag-suggest {
-      position: fixed; z-index: ${Z_SUGGEST}; background: #fff; border: 1px solid #aaa;
+      color: var(--text-color); position: fixed; z-index: ${Z_SUGGEST}; background: var(--input-color); border: 1px solid #435369;
       border-radius: 4px; box-shadow: 0 6px 12px rgba(0,0,0,0.2); max-height: 260px; overflow-y: auto;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 12px; min-width: 240px;
     }
     .scada-tag-suggest div { padding: 4px 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .scada-tag-suggest div.active, .scada-tag-suggest div:hover { background: #e1f5fe; }
-    .scada-tag-suggest b { font-family: 'Consolas', monospace; font-weight: 600; color: #333; }
-    .scada-tag-suggest small { color: #888; margin-left: 6px; }
-    .scada-tag-suggest .info { color: #888; cursor: default; background: none !important; }
+    .scada-tag-suggest div.active, .scada-tag-suggest div:hover { background: #254552; }
+    .scada-tag-suggest b { font-family: 'Consolas', monospace; font-weight: 600; color: var(--text-color); }
+    .scada-tag-suggest small { color: var(--muted); margin-left: 6px; }
+    .scada-tag-suggest .info { color: var(--muted); cursor: default; background: none !important; }
     .scada-tag-modal-bg {
       position: fixed; inset: 0; z-index: ${Z_MODAL}; background: rgba(0,0,0,0.35);
       display: flex; align-items: center; justify-content: center;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 13px;
     }
     .scada-tag-modal {
-      background: #f8f8f8; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+      color: var(--text-color); color-scheme: dark; background: var(--panel); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
       width: min(960px, 95vw); height: min(640px, 90vh); display: flex; flex-direction: column; padding: 12px; box-sizing: border-box;
     }
     .scada-tag-modal header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .scada-tag-modal header strong { font-size: 1.15em; color: #333; }
-    .scada-tag-modal header button { background: none; border: none; font-size: 20px; color: #999; cursor: pointer; }
+    .scada-tag-modal header strong { font-size: 1.15em; color: var(--text-color); }
+    .scada-tag-modal header button { background: none; border: none; font-size: 20px; color: var(--muted); cursor: pointer; }
     .scada-tag-modal .bar { display: flex; gap: 6px; margin-bottom: 8px; }
     .scada-tag-modal .bar input, .scada-tag-modal .bar select {
-      border: 1px solid #ccc; border-radius: 4px; padding: 6px; font-size: 13px; box-sizing: border-box;
+      border: 1px solid var(--border-color); border-radius: 4px; background: var(--input-color); color: var(--text-color); padding: 7px; font-size: 13px; box-sizing: border-box;
     }
     .scada-tag-modal .bar input { flex: 1; min-width: 0; }
     .scada-tag-modal .body { flex: 1; display: flex; gap: 8px; min-height: 0; }
     .scada-tag-modal .tree, .scada-tag-modal .list {
-      background: #fff; border: 1px solid #ddd; border-radius: 4px; overflow: auto;
+      background: var(--input-color); border: 1px solid var(--border-color); border-radius: 4px; overflow: auto;
     }
     .scada-tag-modal .tree { width: 32%; min-width: 180px; padding: 4px 0; }
     .scada-tag-modal .list { flex: 1; }
     .scada-tag-modal .node { padding: 3px 6px; cursor: pointer; white-space: nowrap; user-select: none; }
-    .scada-tag-modal .node:hover { background: #f0f8ff; }
-    .scada-tag-modal .node.sel { background: #e1f5fe; font-weight: 600; }
-    .scada-tag-modal .node .tw { display: inline-block; width: 14px; color: #888; }
-    .scada-tag-modal .node .cnt { color: #999; font-size: 0.85em; margin-left: 4px; }
+    .scada-tag-modal .node:hover { background: #253849; }
+    .scada-tag-modal .node.sel { background: #254552; font-weight: 600; }
+    .scada-tag-modal .node .tw { display: inline-block; width: 14px; color: var(--muted); }
+    .scada-tag-modal .node .cnt { color: var(--muted); font-size: 0.85em; margin-left: 4px; }
     .scada-tag-modal table { border-collapse: collapse; width: 100%; }
     .scada-tag-modal th {
-      position: sticky; top: 0; background: #eee; text-align: left; padding: 5px 6px; font-weight: 600; color: #555;
-      border-bottom: 1px solid #ddd;
+      position: sticky; top: 0; background: #273646; text-align: left; padding: 5px 6px; font-weight: 600; color: var(--text-color);
+      border-bottom: 1px solid var(--border-color);
     }
-    .scada-tag-modal td { padding: 4px 6px; border-bottom: 1px solid #f0f0f0; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+    .scada-tag-modal td { padding: 4px 6px; border-bottom: 1px solid var(--border-color); white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
     .scada-tag-modal td.tag { font-family: 'Consolas', monospace; }
     .scada-tag-modal tbody tr { cursor: pointer; }
-    .scada-tag-modal tbody tr:hover { background: #f0f8ff; }
-    .scada-tag-modal tbody tr.sel { background: #e1f5fe; }
-    .scada-tag-modal .msg { padding: 12px; color: #888; text-align: center; }
+    .scada-tag-modal tbody tr:hover { background: #253849; }
+    .scada-tag-modal tbody tr.sel { background: #254552; }
+    .scada-tag-modal .msg { padding: 12px; color: var(--muted); text-align: center; }
     .scada-tag-modal footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
-    .scada-tag-modal footer .status { color: #888; font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .scada-tag-modal footer .picked { font-family: 'Consolas', monospace; color: #01579b; }
-    .scada-tag-modal footer button { padding: 6px 14px; border-radius: 4px; cursor: pointer; border: 1px solid #ccc; background: #fff; }
-    .scada-tag-modal footer button.ok { background: #e1f5fe; border-color: #03a9f4; color: #01579b; font-weight: 600; }
+    .scada-tag-modal footer .status { color: var(--muted); font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .scada-tag-modal footer .picked { font-family: 'Consolas', monospace; color: var(--accent); }
+    .scada-tag-modal footer button { color: var(--text-color); padding: 6px 14px; border-radius: 4px; cursor: pointer; border: 1px solid var(--border-color); background: var(--input-color); }
+    .scada-tag-modal footer button.ok { background: #254552; border-color: var(--accent); color: var(--accent); font-weight: 600; }
     .scada-tag-modal footer button:disabled { opacity: 0.5; cursor: default; }
+    @media (max-width: 660px) {
+      .scada-tag-modal .bar, .scada-tag-modal footer { flex-wrap: wrap; }
+      .scada-tag-modal .body { flex-direction: column; }
+      .scada-tag-modal .tree { width: auto; max-height: 30%; }
+      .scada-tag-modal .bar input { flex-basis: 100%; }
+    }
   `
   document.head.appendChild(style)
 }
@@ -241,9 +247,10 @@ export function makeTagField (input) {
   const place = () => {
     if (!box) return
     const r = input.getBoundingClientRect()
-    box.style.left = `${r.left}px`
+    const width = Math.min(window.innerWidth - 16, Math.max(r.width + browse.offsetWidth, 240))
+    box.style.left = `${Math.min(r.left, window.innerWidth - width - 8)}px`
     box.style.top = `${r.bottom + 2}px`
-    box.style.width = `${Math.max(r.width + browse.offsetWidth, 240)}px`
+    box.style.width = `${width}px`
   }
   const onScroll = (e) => {
     if (box && !box.contains(e.target)) place()

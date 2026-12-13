@@ -1,4 +1,19 @@
 <div class="svg_editor">
+  <header id="studio_bar">
+    <div class="studio-brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3.1-9 4.2 18 3.1-9H22" stroke-width="2.35"/></svg>
+      <b>{json:scada}</b><span>Display Editor</span>
+    </div>
+    <div id="title_panel">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v6h5M9 16l3-4 4 5"/></svg>
+      <p>untitled.svg</p>
+    </div>
+    <nav aria-label="Document">
+      <button data-command="tool_open" title="Open SVG"><svg viewBox="0 0 24 24"><path d="M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg><span>Open</span></button>
+      <button data-command="tool_save" class="primary" title="Save SVG"><svg viewBox="0 0 24 24"><path d="M4 3h13l4 4v14H4zM8 3v6h8V3M8 21v-8h9v8"/></svg><span>Save</span></button>
+      <button id="studio_toggle" title="Toggle inspector" aria-label="Toggle inspector" aria-expanded="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    </nav>
+  </header>
   <div id="workarea">
     <div id="svgcanvas"></div>
   </div>

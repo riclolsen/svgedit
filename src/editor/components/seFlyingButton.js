@@ -1,4 +1,5 @@
 /* globals svgEditor */
+import { toolIcon } from './toolIcons.js'
 import { t } from '../locale.js'
 
 /**
@@ -77,12 +78,12 @@ export class FlyingButton extends HTMLElement {
         .menu-button {
           height: 24px;
           width: 24px;
-          margin: 2px 1px 4px;
-          padding: 3px;
+          margin: 3px auto;
+          padding: 4px;
           background-color: var(--icon-bg-color);
           cursor: pointer;
           position: relative;
-          border-radius: 3px;
+          border-radius: 6px;
           overflow: hidden;
         }
         .handle {
@@ -93,11 +94,12 @@ export class FlyingButton extends HTMLElement {
           bottom: 0px;
           right: 0px;
         }
-        .button-icon {
-        }
+        .button-icon { width: 20px; height: 20px; margin: 2px; filter: grayscale(1) brightness(1.2) }
+        .overall.pressed .menu-button { box-shadow: inset 0 0 0 1px #326372 }
+        .overall.pressed .button-icon { filter: brightness(0) invert(82%) sepia(45%) saturate(650%) hue-rotate(143deg) }
+        .menu { z-index: 10; padding: 2px; border-radius: 5px; background: var(--panel) !important }
         .menu {
           position: fixed;
-          background: none !important;
           display:none;
           margin-left: 34px;
         }
@@ -266,7 +268,7 @@ export class FlyingButton extends HTMLElement {
    */
   connectedCallback () {
     this.activeSlot = this.shadowRoot.querySelector('slot').assignedElements()[0]
-    this.$img.setAttribute('src', this.imgPath + '/' + this.activeSlot.getAttribute('src'))
+    this.$img.setAttribute('src', toolIcon(this.activeSlot.id, this.activeSlot.getAttribute('src'), this.imgPath))
     // capture click event on the button to manage the logic
     const onClickHandler = (ev) => {
       ev.stopPropagation()
@@ -282,7 +284,7 @@ export class FlyingButton extends HTMLElement {
           break
         case 'SE-BUTTON':
         // change to the current action
-          this.$img.setAttribute('src', this.imgPath + '/' + ev.target.getAttribute('src'))
+          this.$img.setAttribute('src', toolIcon(ev.target.id, ev.target.getAttribute('src'), this.imgPath))
           this.activeSlot = ev.target
           this.setAttribute('pressed', 'pressed')
           // and close the menu

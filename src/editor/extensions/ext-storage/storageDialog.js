@@ -1,8 +1,9 @@
 /* globals svgEditor */
 import storageDialogHTML from './storageDialog.html'
 
+import { studioDialog } from '../../dialogs/studioDialog.js'
 const template = document.createElement('template')
-template.innerHTML = storageDialogHTML
+template.innerHTML = storageDialogHTML + studioDialog
 /**
  * @class SeStorageDialog
  */

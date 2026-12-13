@@ -98,6 +98,8 @@ class MainMenu {
 
     // set grid setting
     this.editor.configObj.curConfig.gridSnapping = gridsnappingon
+    const snap = $id('studio_snap')
+    if (snap) snap.checked = gridsnappingon
     this.editor.configObj.curConfig.snappingStep = gridsnappingstep
     this.editor.configObj.curConfig.gridColor = gridcolor
     this.editor.configObj.curConfig.showRulers = showrulers
@@ -226,7 +228,7 @@ class MainMenu {
     // add Top panel
     const template = document.createElement('template')
     template.innerHTML = `
-    <se-menu id="main_button" label="SVG-Edit" src="logo.svg" alt="logo">
+    <se-menu id="main_button" label="File">
         <se-menu-item id="tool_export" label="tools.export_img" src="export.svg"></se-menu-item>
         <se-menu-item id="tool_docprops" label="tools.docprops" shortcut="shift+D" src="docprop.svg"></se-menu-item>
         <se-menu-item id="tool_editor_prefs" label="config.editor_prefs" src="editPref.svg"></se-menu-item>

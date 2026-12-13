@@ -54,6 +54,60 @@ class EditorStartup {
     this.$container = div ?? $id('svg_editor')
   }
 
+  initWorkspace () {
+    const root = this.$svgEditor
+    root.querySelectorAll('[data-command]').forEach(button => {
+      button.onclick = () => $id(button.dataset.command)?.click()
+    })
+    $id('studio_fit').onclick = () => this.bottomPanel.changeZoom('canvas')
+    const fields = $id('object_fields')
+    fields.onwheel = e => {
+      if (e.deltaY && !e.ctrlKey && fields.scrollWidth > fields.clientWidth) {
+        fields.scrollLeft += e.deltaY
+        e.preventDefault()
+      }
+    }
+    const toggle = $id('studio_toggle')
+    const setInspector = visible => {
+      root.classList.toggle('inspector-hidden', !visible)
+      toggle.setAttribute('aria-expanded', String(visible))
+      this.updateCanvas()
+    }
+    toggle.onclick = () => setInspector(root.classList.contains('inspector-hidden'))
+    $id('studio_layer').onclick = () => {
+      this.layersPanel.toggleSidePanel(true)
+      setInspector(true)
+    }
+    if (window.innerWidth < 850) {
+      root.classList.add('inspector-hidden')
+      toggle.setAttribute('aria-expanded', 'false')
+    }
+    const snap = $id('studio_snap')
+    snap.checked = this.configObj.curConfig.gridSnapping
+    snap.onchange = () => {
+      this.configObj.curConfig.gridSnapping = snap.checked
+      this.svgCanvas.setConfig(this.configObj.curConfig)
+    }
+    const position = $id('studio_pointer')
+    this.workarea.addEventListener('pointermove', event => {
+      if (fields.classList.contains('has-selection')) return
+      const matrix = this.svgCanvas.getSvgContent().getScreenCTM()
+      if (!matrix) return
+      const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+      position.textContent = 'X  ' + Math.round(pt.x) + '    Y  ' + Math.round(pt.y)
+    })
+    this.workarea.addEventListener('pointerleave', () => { position.textContent = '' })
+    for (const button of root.querySelectorAll('[data-pan]')) {
+      button.onclick = () => fields.scrollBy({ left: button.dataset.pan * fields.clientWidth * 0.65, behavior: 'smooth' })
+    }
+    const updateOverflow = () => {
+      fields.parentElement.classList.toggle('overflowing', fields.scrollWidth > fields.parentElement.clientWidth + 1)
+    }
+    const observer = new ResizeObserver(updateOverflow)
+    observer.observe(fields)
+    for (const child of fields.children) observer.observe(child)
+  }
+
   /**
   * Auto-run after a Promise microtask.
   * @function module:SVGthis.init
@@ -131,7 +185,9 @@ class EditorStartup {
     this.bottomPanel.init()
     this.topPanel.init()
     this.layersPanel.init()
+    this.svgCanvas.bind('sourcechanged', () => this.layersPanel.populateLayers())
     this.mainMenu.init()
+    this.initWorkspace()
 
     const { undoMgr } = this.svgCanvas
     this.canvMenu = $id('se-cmenu_canvas')

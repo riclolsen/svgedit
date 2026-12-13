@@ -1,8 +1,9 @@
 /* globals svgEditor */
 import svgSourceDialogHTML from './svgSourceDialog.html'
 
+import { studioDialog } from './studioDialog.js'
 const template = document.createElement('template')
-template.innerHTML = svgSourceDialogHTML
+template.innerHTML = svgSourceDialogHTML + studioDialog
 /**
  * @class SeSvgSourceEditorDialog
  */

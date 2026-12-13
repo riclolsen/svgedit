@@ -1,5 +1,9 @@
 <div id="sidepanels">
-    <se-text id="sidepanel_handle" title="ui.panel_action" text="ui.panel"></se-text>
+    <div id="inspector_tabs">
+      <button id="tool_scada" hidden><svg viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>SCADA</button>
+      <div id="sidepanel_handle" role="button" tabindex="0"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><se-text text="layers.layers"></se-text></div>
+    </div>
+    <div id="scada_workspace"></div>
     <div id="sidepanel_content">
         <div id="layerpanel">
             <se-text id="layersLabel" text="layers.layers"></se-text>
