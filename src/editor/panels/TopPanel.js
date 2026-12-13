@@ -2,6 +2,7 @@
 /* globals seAlert */
 
 import SvgCanvas from '@svgedit/svgcanvas'
+import { setTextAlignment } from '../scada/textAlignment.js'
 import topPanelHTML from './TopPanel.html'
 
 const { $qa, $id, $click, isValidUnit, getTypeMap, convertUnit } = SvgCanvas
@@ -390,10 +391,7 @@ class TopPanel {
           $id('tool_text_decoration_overline').pressed =
             this.editor.svgCanvas.hasTextDecoration('overline')
           $id('tool_font_family').value = elem.getAttribute('font-family')
-          $id('tool_text_anchor').setAttribute(
-            'value',
-            elem.getAttribute('text-anchor')
-          )
+          this.updateTextAlignment([elem])
           $id('font_size').value = elem.getAttribute('font-size')
           $id('tool_letter_spacing').value =
             elem.getAttribute('letter-spacing') ?? 0
@@ -444,6 +442,7 @@ class TopPanel {
       const selElems = this.editor.svgCanvas.getSelectedElements()
       if (selElems.every(elem => elem.tagName === 'text')) {
         this.displayTool('text_panel')
+        this.updateTextAlignment(selElems)
       }
 
       this.displayTool('multiselected_panel')
@@ -844,14 +843,11 @@ class TopPanel {
     return false
   }
 
-  /**
-   * Sets the text anchor value
-   *
-   * @returns {false}
-   */
-  clickTextAnchor (evt) {
-    this.editor.svgCanvas.setTextAnchor(evt.detail.value)
-    return false
+  updateTextAlignment (elements) {
+    const anchors = new Set(elements.map(elem => getComputedStyle(elem).textAnchor))
+    for (const button of $id('tool_text_anchor').children) {
+      button.setAttribute('aria-pressed', String(anchors.size === 1 && anchors.has(button.value)))
+    }
   }
 
   /**
@@ -1035,9 +1031,14 @@ class TopPanel {
     $click($id('tool_text_decoration_overline'), () =>
       this.clickTextDecoration.bind(this)('overline')
     )
-    $id('tool_text_anchor').addEventListener('change', evt =>
-      this.clickTextAnchor.bind(this)(evt)
-    )
+    for (const button of $id('tool_text_anchor').children) {
+      button.title = i18next.t('properties.text_anchor_' + button.value)
+      button.setAttribute('aria-label', button.title)
+      button.onclick = () => {
+        setTextAlignment(this.editor.svgCanvas, button.value)
+        button.blur()
+      }
+    }
     $id('tool_letter_spacing').addEventListener(
       'change',
       this.changeLetterSpacing.bind(this)

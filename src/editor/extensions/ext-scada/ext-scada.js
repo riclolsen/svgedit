@@ -18,6 +18,7 @@ export default {
         ui.updateFromSelection()
       },
       elementChanged () {
+        ui.syncTextAlignment()
         workspace?.schedule()
       },
       layersChanged () {

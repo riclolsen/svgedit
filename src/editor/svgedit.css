@@ -1008,3 +1008,15 @@ ul li.current {
 @media (max-width: 1080px) {
   #studio_bar #studio_preview span { display: none }
 }
+
+#field_strip #tool_text_anchor {
+  display: flex; flex: none; gap: 2px; padding-right: 6px; margin-right: 4px;
+  border-right: 1px solid var(--border-color);
+}
+#tool_text_anchor button {
+  display: grid; place-items: center; width: 32px; height: 32px; cursor: pointer;
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-color);
+}
+#tool_text_anchor svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round }
+#tool_text_anchor button:hover { background: var(--icon-bg-color-hover) }
+#tool_text_anchor button[aria-pressed=true] { color: var(--accent); background: #214754; border-color: #326372 }

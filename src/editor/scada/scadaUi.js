@@ -1,5 +1,6 @@
 import { bindingDefinition, scadaDefinitions } from './scadaDefinitions.js'
 import { parseXSAC, serializeXSAC } from './xsacParser.js'
+import { getTextAlignment, setGetAlignment } from './textAlignment.js'
 import { makeTagField } from './tagBrowser.js'
 
 export class ScadaUI {
@@ -115,7 +116,19 @@ export class ScadaUI {
       this.container.querySelector('#scada_content').textContent = 'This object already has a non-animation label. Edit its SVG source to preserve it before adding animations.'
       return
     }
+    this.syncTextAlignment()
     this.renderForm()
+  }
+
+  syncTextAlignment () {
+    if (this.currentElem?.localName !== 'text') return
+    const align = getTextAlignment(this.currentElem)
+    this.animations.forEach((action, index) => {
+      if (action?.attr !== 'get') return
+      action.align = align
+      const field = this.container.querySelector('#animation-' + index + '-align')
+      if (field) field.value = align
+    })
   }
 
   renderEmpty () {
@@ -454,6 +467,10 @@ export class ScadaUI {
                     val = opt.value
                   }
                 }
+                if (anim.attr === 'get' && field.name === 'align' && this.currentElem.localName === 'text') {
+                  setGetAlignment(this.editor.svgCanvas, val)
+                  return
+                }
                 anim[field.name] = val
                 this.save()
               }
@@ -600,6 +617,7 @@ export class ScadaUI {
           }
         }
 
+        if (newAttr === 'get') newAnim.align = getTextAlignment(this.currentElem)
         this.animations.push(newAnim)
         this.save()
         this.renderForm()

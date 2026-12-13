@@ -59,6 +59,11 @@
     </se-select>
   </div> <!-- multiselected_panel -->
   <div id="field_strip">
+  <div class="text_panel" id="tool_text_anchor" role="group" aria-label="Text alignment">
+    <button id="tool_text_anchor_start" value="start" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 10h12M3 15h18M3 20h9"/></svg></button>
+    <button id="tool_text_anchor_middle" value="middle" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M6 10h12M3 15h18M7 20h10"/></svg></button>
+    <button id="tool_text_anchor_end" value="end" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M9 10h12M3 15h18M12 20h9"/></svg></button>
+  </div>
   <button data-pan="-1" aria-label="Previous properties">‹</button>
   <div id="object_fields">
     <div id="studio_context">
@@ -169,16 +174,6 @@
       values="Serif::Sans-serif::Cursive::Fantasy::Monospace::Courier::Helvetica::Times"></se-select>
     <se-spin-input size="2" id="font_size" min=1 max=1000 step=1 title="properties.font_size"
       src="fontsize.svg"></se-spin-input>
-
-    <!-- Text Anchor -->
-    <se-list id="tool_text_anchor" label="" width="22px" height="22px">
-      <se-list-item id="tool_text_anchor_start" value="start" title="properties.text_anchor_start"
-        src="anchor_start.svg" img-height="25px"></se-list-item>
-      <se-list-item id="tool_text_anchor_middle" value="middle" title="properties.text_anchor_middle"
-        src="anchor_middle.svg" img-height="25px"></se-list-item>
-      <se-list-item id="tool_text_anchor_end" value="end" title="properties.text_anchor_end" src="anchor_end.svg"
-        img-height="25px"></se-list-item>
-    </se-list>
 
     <!-- Letter Spacing -->
     <se-spin-input size="2" id="tool_letter_spacing" min=0 max=100 step=1 title="properties.text_letter_spacing"
